@@ -42,8 +42,6 @@ fun DashboardScreen(
     var startWorkoutDialog by rememberSaveable { mutableStateOf(false) }
     var workoutId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    var showEmptyWorkoutDialog by rememberSaveable { mutableStateOf(false) }
-
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -131,7 +129,13 @@ fun DashboardScreen(
                                                     }
                                                 }
                                                 day.slots.isEmpty() -> {
-                                                    showEmptyWorkoutDialog = true
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                                        snackbarHostState.showSnackbar(
+                                                            message = "Rutina vacía. Añade ejercicios primero",
+                                                            duration = SnackbarDuration.Short
+                                                        )
+                                                    }
                                                 }
                                                 else -> {
                                                     workoutId = day.dayId
@@ -198,13 +202,6 @@ fun DashboardScreen(
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-        if (showEmptyWorkoutDialog) {
-            OverloadInfoDialog(
-                title = "Rutina sin ejercicios",
-                text = "Esta rutina no tiene ejercicios programados. Debes añadir ejercicios desde el editor de rutinas.",
-                onDismiss = { showEmptyWorkoutDialog = false }
             )
         }
         if (startWorkoutDialog) {

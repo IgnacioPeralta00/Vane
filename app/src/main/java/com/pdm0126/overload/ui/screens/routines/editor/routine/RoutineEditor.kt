@@ -122,7 +122,8 @@ fun RoutineEditorScreen(
                 FloatingActionButton(
                     onClick = { viewModel.addDay() },
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(bottom = 44.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = "Agregar Día")
                 }
@@ -155,7 +156,7 @@ fun RoutineEditorScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Sistema Base: ${microcycle.blueprintType}\nDuración: ${microcycle.days.size}",
+                                text = "Sistema Base: ${microcycle.blueprintType}\nDuración: ${microcycle.days.size} días",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -174,7 +175,6 @@ fun RoutineEditorScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     Spacer(modifier = Modifier.height(16.dp))

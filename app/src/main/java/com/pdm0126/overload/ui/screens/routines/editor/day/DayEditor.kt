@@ -114,6 +114,7 @@ fun DayEditorScreen(
                     onClick = onNavigateToLibrarySelection,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(bottom = 44.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null)
                 }
