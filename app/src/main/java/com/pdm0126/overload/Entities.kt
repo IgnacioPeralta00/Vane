@@ -1,21 +1,17 @@
 package com.pdm0126.overload
 
-import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import androidx.room.Relation
 import com.pdm0126.overload.data.local.entity.DayEntity
 import com.pdm0126.overload.data.local.entity.ExerciseEntity
 import com.pdm0126.overload.data.local.entity.MicrocycleEntity
 import com.pdm0126.overload.data.local.entity.SlotEntity
 import com.pdm0126.overload.data.local.entity.WorkoutSessionEntity
-import com.pdm0126.overload.data.local.entity.WorkoutSetEntity
-import com.pdm0126.overload.data.local.relation.SlotWithExercise
 import kotlinx.serialization.Serializable
 
-// Entities / tablas
+// -------------------------------------------------------------------------------------------------------------
 
 @Entity(
     tableName = "days_table",
@@ -37,7 +33,7 @@ data class DayEntity(
     val focus: String       // Etiqueta visual elegida por el usuarip: "Push", "Pull", "Legs", "Arm Day", etc.
 )
 
-/*-------------------------------------------------------------------------------------*/
+// -------------------------------------------------------------------------------------------------------------
 
 @Serializable
 @Entity(tableName = "exercises_table")
@@ -55,8 +51,18 @@ data class ExerciseEntity(
 )
 
 
+// -------------------------------------------------------------------------------------------------------------
 
-/*-------------------------------------------------------------------------------------*/
+@Entity(tableName = "microcycles_table")
+data class MicrocycleEntity(
+    @PrimaryKey(autoGenerate = true)
+    val microcycleId: Long = 0,
+    val name: String,           // ej. "Rutina de Fuerza - 2026"
+    val blueprintType: String,  // ej. "PPL", "Arnold Split" (Solo informativo para la UI)
+    val isActive: Boolean = false
+)
+
+// -------------------------------------------------------------------------------------------------------------
 
 @Entity(
     tableName = "slots_table",
@@ -82,22 +88,11 @@ data class SlotEntity(
     val dayId: Long,
     val exerciseId: String,   // Referencia directa a cualquier ejercicio del catálogo
     val order: Int,           // Orden secuencial dentro del día (1 a 12)
-    val targetSets: Int       // Objetivo de series (entre 1 y 6)
+    val targetSets: Int,       // Objetivo de series (entre 1 y 6)
+    val targetReps: Int? = null // 1-20 o null
 )
 
-/*-------------------------------------------------------------------------------------*/
-
-
-@Entity(tableName = "microcycles_table")
-data class MicrocycleEntity(
-    @PrimaryKey(autoGenerate = true)
-    val microcycleId: Long = 0,
-    val name: String,           // ej. "Rutina de Fuerza - 2026"
-    val blueprintType: String,  // ej. "PPL", "Arnold Split" (Solo informativo para la UI)
-    val isActive: Boolean = false
-)
-
-/*-------------------------------------------------------------------------------------*/
+// -------------------------------------------------------------------------------------------------------------
 
 @Entity(
     tableName = "workout_sessions_table",
@@ -106,7 +101,7 @@ data class MicrocycleEntity(
             entity = DayEntity::class,
             parentColumns = ["dayId"],
             childColumns = ["dayId"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.SET_NULL // Queremos los registros historicos para las estadísticas
         )
     ],
     indices = [Index("dayId")]
@@ -114,14 +109,12 @@ data class MicrocycleEntity(
 data class WorkoutSessionEntity(
     @PrimaryKey(autoGenerate = true)
     val sessionId: Long = 0,
-    val dayId: Long,                // El día del microciclo que se está ejecutando
+    val dayId: Long?,                // El día del microciclo que se está ejecutando
     val startTimestamp: Long,       // Momento de inicio de la sesión (epoch ms)
     val endTimestamp: Long? = null  // Momento de fin; null si la sesión sigue activa
 )
 
-
-/*-------------------------------------------------------------------------------------*/
-
+// -------------------------------------------------------------------------------------------------------------
 
 @Entity(
     tableName = "workout_sets_table",
@@ -159,50 +152,4 @@ data class WorkoutSetEntity(
     val rir: Int? = null,       // Repeticiones en reserva (0–5); null si RIR está desactivado
     val isRirEnabled: Boolean,  // true = el usuario midió el RIR; false = reps fijas
     val rirFactor: Float        // Factor calculado y persistido para uso directo en el Módulo 4
-)
-
-
-/*-------------------------------------------------------------------------------------*/
-// Relations
-
-data class SlotWithExercise(
-    @Embedded val slot: SlotEntity,
-    @Relation(
-        parentColumn = "exerciseId",
-        entityColumn = "exerciseId"
-    )
-    val exercise: ExerciseEntity
-)
-
-// Un día con todos sus Slots para ejercicios ordenados
-data class DayWithSlots(
-    @Embedded val day: DayEntity,
-    @Relation(
-        entity = SlotEntity::class,
-        parentColumn = "dayId",
-        entityColumn = "dayId"
-    )
-    val slots: List<SlotWithExercise>
-)
-
-// El microciclo final que contiene todos sus días ordenados
-data class MicrocycleWithDays(
-    @Embedded val microcycle: MicrocycleEntity,
-    @Relation(
-        entity = DayEntity::class,
-        parentColumn = "microcycleId",
-        entityColumn = "microcycleId"
-    )
-    val days: List<DayWithSlots>
-)
-
-
-/*-------------------------------------------------------------------------------------*/
-data class SessionWithSets(
-    @Embedded val session: WorkoutSessionEntity,
-    @Relation(
-        parentColumn = "sessionId",
-        entityColumn = "sessionId"
-    )
-    val sets: List<WorkoutSetEntity>
 )

@@ -17,7 +17,9 @@ import com.pdm0126.overload.domain.model.RoutineSlot
 import com.pdm0126.overload.domain.model.WorkoutSession
 import com.pdm0126.overload.domain.model.WorkoutSet
 
-fun com.pdm0126.overload.data.local.entity.ExerciseEntity.toDomainModel() : Exercise {
+// -------------------------------------------------------------------------------------------------------------
+// Exercise mappers
+fun ExerciseEntity.toDomainModel() : Exercise {
     return Exercise(
         id = exerciseId,
         name = name,
@@ -31,8 +33,7 @@ fun com.pdm0126.overload.data.local.entity.ExerciseEntity.toDomainModel() : Exer
     )
 }
 
-// Para guardar ejercicios externos
-fun Exercise.toEntity() : com.pdm0126.overload.data.local.entity.ExerciseEntity {
+fun Exercise.toEntity() : ExerciseEntity {
     return ExerciseEntity(
         exerciseId = id,
         name = name,
@@ -47,11 +48,8 @@ fun Exercise.toEntity() : com.pdm0126.overload.data.local.entity.ExerciseEntity 
 }
 
 fun ExerciseDto.toDomainModel(): Exercise {
-    val baseUrl = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
-    val generatedId = "ex_${name.trim().lowercase().replace(" ", "_").replace("-", "_")}"
-
     return Exercise(
-        id = generatedId,
+        id = id.lowercase(),
         name = name,
         muscleGroup = TechnicalDictionary.getGeneralGroup(primaryMuscles.first()),
         mechanic = TechnicalDictionary.getMechanic(mechanic),
@@ -59,18 +57,19 @@ fun ExerciseDto.toDomainModel(): Exercise {
         secondaryMuscles = secondaryMuscles.map {muscle -> TechnicalDictionary.getSpecificMuscle(muscle) },
         equipment = TechnicalDictionary.getEquipment(equipment),
         instructions = instructions,
-        remoteImages = images.map { "$baseUrl$it" }
+        remoteImages = images
     )
 }
 
-/*-------------------------------------------------------------------------------------*/
+// -------------------------------------------------------------------------------------------------------------
+// Routine mappers
 
-
-/*fun SlotWithExercise.toDomainModel(): RoutineSlot {
+fun SlotWithExercise.toDomainModel(): RoutineSlot {
     return RoutineSlot(
         slotId = slot.slotId,
         order = slot.order,
         targetSets = slot.targetSets,
+        targetReps = slot.targetReps,
         exercise = exercise.toDomainModel()
     )
 }
@@ -93,11 +92,10 @@ fun MicrocycleWithDays.toDomainModel(): RoutineMicrocycle {
         // Ordenamos los días cronológicamente
         days = days.map { it.toDomainModel() }.sortedBy { it.order }
     )
-}*/
+}
 
-
-/*-------------------------------------------------------------------------------------*/
-
+// -------------------------------------------------------------------------------------------------------------
+// Workout mappers
 fun WorkoutSetEntity.toDomainModel(): WorkoutSet {
     return WorkoutSet(
         setId = setId,
