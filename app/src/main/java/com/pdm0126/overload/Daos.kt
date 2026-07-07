@@ -7,46 +7,37 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import com.pdm0126.overload.data.local.entity.DayEntity
-import com.pdm0126.overload.data.local.entity.ExerciseEntity
-import com.pdm0126.overload.data.local.entity.MicrocycleEntity
-import com.pdm0126.overload.data.local.entity.SlotEntity
-import com.pdm0126.overload.data.local.entity.WorkoutSessionEntity
-import com.pdm0126.overload.data.local.entity.WorkoutSetEntity
-import com.pdm0126.overload.data.local.relation.DayWithSlots
-import com.pdm0126.overload.data.local.relation.MicrocycleWithDays
-import com.pdm0126.overload.data.local.relation.SessionWithSets
 import com.pdm0126.overload.domain.model.ExerciseVolumeRecord
 import com.pdm0126.overload.domain.model.MuscleDistribution
 import com.pdm0126.overload.domain.model.MuscleProgressionRecord
 import kotlinx.coroutines.flow.Flow
 
-// -------------------------------------------------------------------------------------------------------------
-
+// =================================================================================================
+// WORKOUT DAO (Gestión del entrenamiento en tiempo real e historial)
+// =================================================================================================
 @Dao
 interface WorkoutDao {
 
-    // Sesiones
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: WorkoutSessionEntity): Long
 
     @Update
     suspend fun updateSession(session: WorkoutSessionEntity)
 
-    // Sesión activa = aquella que aún no tiene endTimestamp (null)
+    /**
+     * Busca la única sesión que no tiene fecha de fin.
+     * @Transaction indica a Room que recupere la sesión junto con toda su lista de series (SessionWithSets)
+     * de forma atómica (bloqueando temporalmente la DB para evitar datos corruptos).
+     */
     @Transaction
     @Query("SELECT * FROM workout_sessions_table WHERE endTimestamp IS NULL LIMIT 1")
     fun getActiveSession(): Flow<SessionWithSets?>
 
-    // Historial de sesiones para un día específico (para la referencia del Dashboard)
     @Query("SELECT * FROM workout_sessions_table WHERE dayId = :dayId ORDER BY startTimestamp DESC")
     fun getSessionsByDayId(dayId: Long): Flow<List<WorkoutSessionEntity>>
 
-    // Última sesión completada de un día específico (para el panel de referencia histórica)
     @Query("SELECT * FROM workout_sessions_table WHERE dayId = :dayId AND endTimestamp IS NOT NULL ORDER BY startTimestamp DESC LIMIT 1")
     suspend fun getLastCompletedSessionForDay(dayId: Long): WorkoutSessionEntity?
-
-    // Series
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSet(set: WorkoutSetEntity): Long
@@ -57,15 +48,18 @@ interface WorkoutDao {
     @Query("DELETE FROM workout_sessions_table WHERE sessionId = :sessionId")
     suspend fun deleteSessionById(sessionId: Long)
 
-    // Todas las series de una sesión (usado para el resumen final)
     @Query("SELECT * FROM workout_sets_table WHERE sessionId = :sessionId ORDER BY slotId, setNumber")
     fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSetEntity>>
 
-    // Series de un slot específico dentro de la sesión activa (para expandir una tarjeta de ejercicio)
     @Query("SELECT * FROM workout_sets_table WHERE slotId = :slotId AND sessionId = :sessionId ORDER BY setNumber")
     fun getSetsBySlotAndSession(slotId: Long, sessionId: Long): Flow<List<WorkoutSetEntity>>
 
-    // Series del último slot completado en una sesión anterior (para la referencia histórica por ejercicio)
+    /**
+     * Consulta compleja para la pantalla de entrenamiento: "Objetivo a superar".
+     * Propósito: Encuentra las series de un ejercicio específico, pero SOLO de la última sesión finalizada en la que se hizo dicho ejercicio.
+     * Mecanismo: Usa una subconsulta (subquery) para buscar el ID de la sesión más reciente donde aparezca ese ejercicio,
+     * y luego recupera las series ordenadas asociadas a ese ID.
+     */
     @Query("""
         SELECT ws.* FROM workout_sets_table ws
         INNER JOIN workout_sessions_table wss ON ws.sessionId = wss.sessionId
@@ -81,17 +75,16 @@ interface WorkoutDao {
     """)
     suspend fun getLastSetsForExercise(exerciseId: String): List<WorkoutSetEntity>
 
-    // Snapshot directo de una sesión por ID (uso interno del repositorio para actualizar endTimestamp)
     @Query("SELECT * FROM workout_sessions_table WHERE sessionId = :sessionId LIMIT 1")
     suspend fun getSessionSnapshot(sessionId: Long): WorkoutSessionEntity?
 }
 
-// -------------------------------------------------------------------------------------------------------------
-
+// =================================================================================================
+// ROUTINE DAO (Gestión del plan de entrenamiento o "Blueprint")
+// =================================================================================================
 @Dao
 interface RoutineDao {
 
-    // Inserciones
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMicrocycle(microcycle: MicrocycleEntity): Long
 
@@ -101,7 +94,6 @@ interface RoutineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSlot(slot: SlotEntity): Long
 
-    // Actualizaciones/Borrados
     @Update
     suspend fun updateMicrocycle(microcycle: MicrocycleEntity)
 
@@ -122,13 +114,17 @@ interface RoutineDao {
 
     @Query("UPDATE days_table SET focus = :newFocus WHERE dayId = :dayId")
     suspend fun updateDayFocus(dayId: Long, newFocus: String)
+
     @Query("UPDATE microcycles_table SET name = :newName WHERE microcycleId = :microcycleId")
     suspend fun updateMicrocycleName(microcycleId: Long, newName: String)
+
     @Query("DELETE FROM microcycles_table WHERE microcycleId = :microcycleId")
     suspend fun deleteMicrocycle(microcycleId: Long)
 
-    // Consultas principales
-    // Con @Transaction room lee nuestras clases de relación y arma el arbol completo
+    /**
+     * Extrae el plan activo actual.
+     * @Transaction es obligatorio porque devuelve una jerarquía (Microciclo -> Días -> Slots -> Ejercicios).
+     */
     @Transaction
     @Query("SELECT * FROM microcycles_table WHERE isActive = 1 LIMIT 1")
     fun getActiveMicrocycle(): Flow<MicrocycleWithDays?>
@@ -145,6 +141,10 @@ interface RoutineDao {
     @Query("SELECT * FROM days_table WHERE dayId = :dayId LIMIT 1")
     fun getDayWithSlots(dayId: Long?): Flow<DayWithSlots?>
 
+    /**
+     * Transacción personalizada: Garantiza que solo un microciclo sea el "Activo" a la vez.
+     * Ejecuta dos consultas secuenciales de forma segura.
+     */
     @Transaction
     suspend fun updateActiveMicrocycle(microcycleId: Long) {
         clearAllActiveMicrocycles()
@@ -158,8 +158,9 @@ interface RoutineDao {
     suspend fun setActiveMicrocycleById(microcycleId: Long)
 }
 
-// -------------------------------------------------------------------------------------------------------------
-
+// =================================================================================================
+// EXERCISE DAO (Gestión del Catálogo Local)
+// =================================================================================================
 @Dao
 interface ExerciseDao {
 
@@ -182,11 +183,16 @@ interface ExerciseDao {
     suspend fun getExerciseById(id: String): ExerciseEntity?
 }
 
-// -------------------------------------------------------------------------------------------------------------
-
+// =================================================================================================
+// ANALYSIS DAO (Motor estadístico por SQL)
+// =================================================================================================
 @Dao
 interface AnalysisDao {
 
+    /**
+     * Calcula el tonelaje bruto (Volumen = Peso x Repeticiones) a lo largo del tiempo para un ejercicio.
+     * Agrupa todas las series de una misma sesión (GROUP BY wss.sessionId) para dar un total por día.
+     */
     @Query("""
         SELECT wss.startTimestamp AS timestamp, 
                SUM(ws.weightKg * ws.reps) AS totalVolume
@@ -199,6 +205,10 @@ interface AnalysisDao {
     """)
     fun getVolumeProgressionForExercise(exerciseId: String): Flow<List<ExerciseVolumeRecord>>
 
+    /**
+     * Calcula el "Volumen Efectivo" de un músculo específico a lo largo del tiempo.
+     * Hace un JOIN con los ejercicios para saber el músculo, y multiplica el peso x reps x el RIR (intensidad).
+     */
     @Query("""
         SELECT wss.startTimestamp AS timestamp, 
                e.mainMuscleGroup AS muscleGroup, 
@@ -213,6 +223,10 @@ interface AnalysisDao {
     """)
     fun getEffectiveVolumeProgressionForMuscle(muscleGroup: String): Flow<List<MuscleProgressionRecord>>
 
+    /**
+     * Genera la distribución global de entrenamiento (Gráfico de torta/barras general).
+     * Suma absolutamente todo el volumen efectivo agrupándolo por grupo muscular.
+     */
     @Query("""
         SELECT e.mainMuscleGroup AS muscleGroup, 
                SUM(ws.weightKg * ws.reps * ws.rirFactor) AS totalEffectiveVolume
@@ -225,5 +239,3 @@ interface AnalysisDao {
     """)
     fun getOverallMuscleDistribution(): Flow<List<MuscleDistribution>>
 }
-
-// -------------------------------------------------------------------------------------------------------------

@@ -28,22 +28,37 @@ import com.pdm0126.overload.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// WORKOUT REPOSITORY (Gestión de la sesión de entrenamiento actual)
+// =================================================================================================
 
+/**
+ * [WorkoutRepositoryImp]
+ * Implementa las operaciones para llevar el registro del entrenamiento en tiempo real.
+ * Toma los datos crudos del WorkoutDao y los convierte en modelos puros de Kotlin.
+ */
 class WorkoutRepositoryImp(
     private val workoutDao: WorkoutDao
 ) : WorkoutRepository {
 
+    /**
+     * REGLA DE NEGOCIO AISLADA:
+     * Calcula el multiplicador de fatiga/intensidad basado en las Repeticiones en Reserva (RIR).
+     * Esto está aquí (en el repositorio) y no en la UI, porque es una regla matemática pura del dominio de la app.
+     */
     private fun computeRirFactor(rir: Int?, isRirEnabled: Boolean): Float {
-        if (!isRirEnabled) return 0.5f
+        if (!isRirEnabled) return 0.5f // Valor por defecto si el usuario no trackea RIR
         return when (rir) {
-            0, 1 -> 1.0f
-            2, 3 -> 0.8f
-            4, 5 -> 0.4f
+            0, 1 -> 1.0f  // Máxima intensidad = 100% del volumen cuenta
+            2, 3 -> 0.8f  // Intensidad media = 80%
+            4, 5 -> 0.4f  // Baja intensidad = 40%
             else -> 0.5f
         }
     }
 
+    // El uso del operador '.map {}' intercepta el Flow (flujo continuo de datos de Room),
+    // convierte las entidades de base de datos a modelos de dominio usando nuestros Mappers,
+    // y envía el resultado limpio a la Interfaz de Usuario.
     override fun getActiveSession(): Flow<WorkoutSession?> {
         return workoutDao.getActiveSession().map { relation ->
             relation?.toDomainModel()
@@ -62,18 +77,16 @@ class WorkoutRepositoryImp(
         }
     }
 
-
-    override suspend fun getLastSetsForExercise(
-        exerciseId: String
-    ): List<WorkoutSet> {
+    override suspend fun getLastSetsForExercise(exerciseId: String): List<WorkoutSet> {
         return workoutDao.getLastSetsForExercise(exerciseId)
             .map { it.toDomainModel() }
     }
 
+    // Funciones de control de ciclo de vida de la sesión
     override suspend fun startSession(dayId: Long): Long {
         val newSession = WorkoutSessionEntity(
             dayId = dayId,
-            startTimestamp = System.currentTimeMillis()
+            startTimestamp = System.currentTimeMillis() // Asigna la hora actual del sistema
         )
         return workoutDao.insertSession(newSession)
     }
@@ -81,13 +94,16 @@ class WorkoutRepositoryImp(
     override suspend fun endSession(sessionId: Long) {
         val currentSession = workoutDao.getSessionSnapshot(sessionId) ?: return
         workoutDao.updateSession(
-            currentSession.copy(endTimestamp = System.currentTimeMillis())
+            currentSession.copy(endTimestamp = System.currentTimeMillis()) // Sella la sesión
         )
     }
+
     override suspend fun cancelSession(sessionId: Long) {
         workoutDao.deleteSessionById(sessionId)
     }
 
+    // Intercepta los datos introducidos por el usuario en la UI,
+    // calcula la regla de negocio (RIR), empaqueta todo en una Entidad y lo guarda en Room.
     override suspend fun logSet(
         sessionId: Long,
         slotId: Long?,
@@ -118,19 +134,26 @@ class WorkoutRepositoryImp(
     }
 }
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// ROUTINE REPOSITORY (Gestión del Blueprint / Planificación)
+// =================================================================================================
 
+/**
+ * [RoutineRepositoryImp]
+ * Administra la creación, lectura, actualización y borrado de la estructura de las rutinas.
+ * Todo lo que sale de aquí ya viene desensamblado gracias a los mappers (de Relations a Models).
+ */
 class RoutineRepositoryImp(
     private val routineDao: RoutineDao
 ) : RoutineRepository {
 
-    override fun getActiveMicrocycle(): Flow<com.pdm0126.overload.domain.model.RoutineMicrocycle?> {
+    override fun getActiveMicrocycle(): Flow<RoutineMicrocycle?> {
         return routineDao.getActiveMicrocycle().map { relation ->
             relation?.toDomainModel()
         }
     }
 
-    override fun getAllMicrocycles(): Flow<List<com.pdm0126.overload.domain.model.RoutineMicrocycle>> {
+    override fun getAllMicrocycles(): Flow<List<RoutineMicrocycle>> {
         return routineDao.getAllMicrocycles().map { list ->
             list.map { it.toDomainModel() }
         }
@@ -144,6 +167,7 @@ class RoutineRepositoryImp(
         return routineDao.getDayWithSlots(dayId).map { it?.toDomainModel() }
     }
 
+    // Funciones granulares de actualización. Solo afectan una pequeña parte de la base de datos.
     override suspend fun updateSlotTargetSets(slotId: Long, targetSets: Int) {
         routineDao.updateSlotTargetSets(slotId, targetSets)
     }
@@ -159,20 +183,23 @@ class RoutineRepositoryImp(
     override suspend fun deleteDay(dayId: Long) {
         routineDao.deleteDay(dayId)
     }
+
     override suspend fun updateDayFocus(dayId: Long, newFocus: String) {
         routineDao.updateDayFocus(dayId, newFocus)
     }
+
     override suspend fun updateMicrocycleName(microcycleId: Long, newName: String) {
         routineDao.updateMicrocycleName(microcycleId, newName)
     }
 
+    // Funciones de Inserción. Convierten los parámetros sueltos en Entidades antes de guardarlos.
     override suspend fun createMicrocycle(name: String, blueprintType: String, isActive: Boolean): Long {
         val newMicrocycle = MicrocycleEntity(
             name = name,
             blueprintType = blueprintType,
             isActive = isActive
         )
-        return routineDao.insertMicrocycle(newMicrocycle) // Retorna el id generado
+        return routineDao.insertMicrocycle(newMicrocycle)
     }
 
     override suspend fun addDayToMicrocycle(microcycleId: Long, order: Int, focus: String): Long {
@@ -181,7 +208,7 @@ class RoutineRepositoryImp(
             order = order,
             focus = focus
         )
-        return routineDao.insertDay(newDay) // Retorna el id del día
+        return routineDao.insertDay(newDay)
     }
 
     override suspend fun addExerciseSlot(dayId: Long, exerciseId: String, order: Int, targetSets: Int, targetReps: Int?): Long {
@@ -192,24 +219,33 @@ class RoutineRepositoryImp(
             targetSets = targetSets,
             targetReps = targetReps
         )
-        return routineDao.insertSlot(newSlot) // Retorna el id del slot
+        return routineDao.insertSlot(newSlot)
     }
 
     override suspend fun removeExerciseSlot(slotId: Long?) {
         routineDao.deleteSlotById(slotId)
     }
+
     override suspend fun updateActiveMicrocycle(microcycleId: Long) {
         routineDao.updateActiveMicrocycle(microcycleId)
     }
 }
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// EXERCISE REPOSITORY (Gestión del catálogo local y remoto)
+// =================================================================================================
 
+/**
+ * [ExerciseRepositoryImp]
+ * SINGLE SOURCE OF TRUTH (Única fuente de la verdad): Este es el único lugar de la app
+ * que sabe que existen dos fuentes de datos distintas (Room para lo local, Ktor para internet).
+ */
 class ExerciseRepositoryImp(
     private val exerciseDao: ExerciseDao,
     private val ktorClient: ExerciseApiClient
 ) : ExerciseRepository {
 
+    // 1. Operaciones Locales (Devuelven Flows para actualizar la UI en tiempo real)
     override fun getLocalExercises(): Flow<List<Exercise>> {
         return exerciseDao.getAllExercises().map { entities ->
             entities.map { entity -> entity.toDomainModel() }
@@ -221,8 +257,10 @@ class ExerciseRepositoryImp(
             entities.map { entity -> entity.toDomainModel() }
         }
     }
+
+    // 2. Operaciones de Persistencia (Guardar de la red a la base de datos)
     override suspend fun saveRemoteExerciseToLocal(exercise: Exercise) {
-        val entity = exercise.toEntity()
+        val entity = exercise.toEntity() // Invierte el mapeo (de Dominio a Entidad)
         exerciseDao.insertExercise(entity)
     }
 
@@ -235,21 +273,37 @@ class ExerciseRepositoryImp(
         return exerciseDao.getExerciseById(id)?.toDomainModel()
     }
 
+    // 3. Operaciones Remotas (Consumo de la API)
     override suspend fun getRemoteExercises(query: String): Result<List<Exercise>> {
-        try {
+        return try {
+            // Descarga el JSON y lo convierte a DTOs
             val remoteDtos: List<ExerciseDto> = ktorClient.fetchRemoteExercises()
+            // Aplica el buscador (filtra por nombre ignorando mayúsculas)
             val filteredDtos = remoteDtos.filter { dto -> dto.name.contains(query, ignoreCase = true) }
+            // Mapea los DTOs filtrados a Modelos de Dominio puros
             val domainModels = filteredDtos.map { dto -> dto.toDomainModel() }
-            return Result.success(domainModels)
+
+            // Envuelve el resultado en un objeto Result.success para manejo seguro en la UI
+            Result.success(domainModels)
         }
         catch (e: Exception) {
-            return Result.failure(e)
+            // Si el teléfono no tiene internet o el servidor cae, atrapa el error elegantemente
+            Result.failure(e)
         }
     }
 }
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// ANALYSIS REPOSITORY (Puente de Estadísticas)
+// =================================================================================================
 
+/**
+ * [AnalysisRepositoryImp]
+ * Este repositorio actúa como un simple pasamanos.
+ * ¿Por qué existe si solo llama al DAO directamente? Para mantener la coherencia de la arquitectura.
+ * Si la UI llamara directamente al AnalysisDao, rompería la regla de que la vista no debe
+ * comunicarse jamás con las capas de bases de datos.
+ */
 class AnalysisRepositoryImp(
     private val analysisDao: AnalysisDao
 ) : AnalysisRepository {

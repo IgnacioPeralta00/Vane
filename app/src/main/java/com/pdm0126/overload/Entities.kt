@@ -4,15 +4,31 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.pdm0126.overload.data.local.entity.DayEntity
-import com.pdm0126.overload.data.local.entity.ExerciseEntity
-import com.pdm0126.overload.data.local.entity.MicrocycleEntity
-import com.pdm0126.overload.data.local.entity.SlotEntity
-import com.pdm0126.overload.data.local.entity.WorkoutSessionEntity
 import kotlinx.serialization.Serializable
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// SECCIÓN 1: PLANIFICACIÓN (El "Blueprint" o plantilla de la rutina)
+// =================================================================================================
 
+/**
+ * [MicrocycleEntity]
+ * Representa un programa de entrenamiento a nivel macro (ej. "Rutina de Fuerza 2026").
+ * Es la raíz de la jerarquía de rutinas. Solo un microciclo puede estar activo a la vez.
+ */
+@Entity(tableName = "microcycles_table")
+data class MicrocycleEntity(
+    @PrimaryKey(autoGenerate = true)
+    val microcycleId: Long = 0,
+    val name: String,           // Nombre dado por el usuario
+    val blueprintType: String,  // Plantilla base usada (ej. "PPL"). Es metadato para la UI.
+    val isActive: Boolean = false // Indica si es el plan que el usuario está siguiendo actualmente
+)
+
+/**
+ * [DayEntity]
+ * Representa un día de entrenamiento dentro de un Microciclo (ej. Día 1: "Empuje").
+ * Regla de negocio: Si se elimina el Microciclo padre, se eliminan todos sus días (CASCADE).
+ */
 @Entity(
     tableName = "days_table",
     foreignKeys = [
@@ -28,42 +44,17 @@ import kotlinx.serialization.Serializable
 data class DayEntity(
     @PrimaryKey(autoGenerate = true)
     val dayId: Long = 0,
-    val microcycleId: Long,
-    val order: Int,         // Dato posicional (Día 1, Día 2... Máximo 6)
-    val focus: String       // Etiqueta visual elegida por el usuarip: "Push", "Pull", "Legs", "Arm Day", etc.
+    val microcycleId: Long, // ID del programa al que pertenece
+    val order: Int,         // Orden de ejecución en la semana (1, 2, 3...)
+    val focus: String       // Etiqueta del día (ej. "Push", "Pull", "Legs")
 )
 
-// -------------------------------------------------------------------------------------------------------------
-
-@Serializable
-@Entity(tableName = "exercises_table")
-data class ExerciseEntity(
-    @PrimaryKey
-    val exerciseId: String,
-    val name: String,
-    val mainMuscleGroup: String,
-    val mechanic: String,
-    val targetMuscles: List<String>,
-    val secondaryMuscles: List<String>,
-    val equipment: String,
-    val instructions: List<String>,
-    val remoteImagesUrls: List<String>
-)
-
-
-// -------------------------------------------------------------------------------------------------------------
-
-@Entity(tableName = "microcycles_table")
-data class MicrocycleEntity(
-    @PrimaryKey(autoGenerate = true)
-    val microcycleId: Long = 0,
-    val name: String,           // ej. "Rutina de Fuerza - 2026"
-    val blueprintType: String,  // ej. "PPL", "Arnold Split" (Solo informativo para la UI)
-    val isActive: Boolean = false
-)
-
-// -------------------------------------------------------------------------------------------------------------
-
+/**
+ * [SlotEntity]
+ * Representa el "espacio" o "bloque" reservado para un ejercicio dentro de un Día.
+ * Regla de negocio: Un slot depende tanto del Día como del Ejercicio del catálogo.
+ * Si se borra el Día, se borra el Slot. Si se borra el Ejercicio del catálogo, también se borra el Slot (CASCADE).
+ */
 @Entity(
     tableName = "slots_table",
     foreignKeys = [
@@ -77,7 +68,7 @@ data class MicrocycleEntity(
             entity = ExerciseEntity::class,
             parentColumns = ["exerciseId"],
             childColumns = ["exerciseId"],
-            onDelete = ForeignKey.CASCADE // Si se remueve un ejercicio, se limpia el slot
+            onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [Index("dayId"), Index("exerciseId")]
@@ -86,14 +77,47 @@ data class SlotEntity(
     @PrimaryKey(autoGenerate = true)
     val slotId: Long = 0,
     val dayId: Long,
-    val exerciseId: String,   // Referencia directa a cualquier ejercicio del catálogo
-    val order: Int,           // Orden secuencial dentro del día (1 a 12)
-    val targetSets: Int,       // Objetivo de series (entre 1 y 6)
-    val targetReps: Int? = null // 1-20 o null
+    val exerciseId: String,   // Vínculo con el catálogo de ejercicios
+    val order: Int,           // Orden en el que se ejecuta el ejercicio en ese día
+    val targetSets: Int,      // Objetivo de series planificadas
+    val targetReps: Int? = null // Objetivo de repeticiones (null = libre/autoregulado)
 )
 
-// -------------------------------------------------------------------------------------------------------------
+// =================================================================================================
+// SECCIÓN 2: CATÁLOGO DE EJERCICIOS
+// =================================================================================================
 
+/**
+ * [ExerciseEntity]
+ * El diccionario estático de ejercicios disponibles en la app.
+ * No guarda datos de rendimiento, solo información anatómica y técnica.
+ */
+@Serializable
+@Entity(tableName = "exercises_table")
+data class ExerciseEntity(
+    @PrimaryKey
+    val exerciseId: String,
+    val name: String,
+    val mainMuscleGroup: String, // Usado para agrupar estadísticas en Análisis
+    val mechanic: String,        // ej. "Compuesto" o "Aislamiento"
+    val targetMuscles: List<String>,
+    val secondaryMuscles: List<String>,
+    val equipment: String,
+    val instructions: List<String>,
+    val remoteImagesUrls: List<String>
+)
+
+// =================================================================================================
+// SECCIÓN 3: EJECUCIÓN (El historial real de entrenamiento)
+// =================================================================================================
+
+/**
+ * [WorkoutSessionEntity]
+ * Representa la visita al gimnasio de un usuario en un momento específico.
+ * Regla de negocio CLAVE: Si el usuario elimina el Día de la rutina (DayEntity),
+ * usamos SET_NULL. Esto desvincula la sesión del plan, pero NO borra el historial
+ * para no arruinar las gráficas de progreso del usuario.
+ */
 @Entity(
     tableName = "workout_sessions_table",
     foreignKeys = [
@@ -101,7 +125,7 @@ data class SlotEntity(
             entity = DayEntity::class,
             parentColumns = ["dayId"],
             childColumns = ["dayId"],
-            onDelete = ForeignKey.SET_NULL // Queremos los registros historicos para las estadísticas
+            onDelete = ForeignKey.SET_NULL // Conserva el historial si la rutina original se borra
         )
     ],
     indices = [Index("dayId")]
@@ -109,13 +133,17 @@ data class SlotEntity(
 data class WorkoutSessionEntity(
     @PrimaryKey(autoGenerate = true)
     val sessionId: Long = 0,
-    val dayId: Long?,                // El día del microciclo que se está ejecutando
-    val startTimestamp: Long,       // Momento de inicio de la sesión (epoch ms)
-    val endTimestamp: Long? = null  // Momento de fin; null si la sesión sigue activa
+    val dayId: Long?,               // Día de la rutina que inspiró este entrenamiento
+    val startTimestamp: Long,       // Timestamp de cuando le dio a "Iniciar"
+    val endTimestamp: Long? = null  // Timestamp de fin. Si es NULL, la sesión sigue en curso.
 )
 
-// -------------------------------------------------------------------------------------------------------------
-
+/**
+ * [WorkoutSetEntity]
+ * El nivel de granularidad más bajo. Representa un levantamiento físico real (una serie).
+ * Regla de negocio: Si se borra la Sesión, se borran sus series (CASCADE).
+ * Si se borra el Slot del plan original, la serie sobrevive (SET_NULL) como registro histórico.
+ */
 @Entity(
     tableName = "workout_sets_table",
     foreignKeys = [
@@ -123,19 +151,19 @@ data class WorkoutSessionEntity(
             entity = WorkoutSessionEntity::class,
             parentColumns = ["sessionId"],
             childColumns = ["sessionId"],
-            onDelete = ForeignKey.CASCADE // Si borras la sesión, sí se borran sus series
+            onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
             entity = SlotEntity::class,
             parentColumns = ["slotId"],
             childColumns = ["slotId"],
-            onDelete = ForeignKey.SET_NULL // Si borran el slot, la serie sobrevive
+            onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
             entity = ExerciseEntity::class,
             parentColumns = ["exerciseId"],
             childColumns = ["exerciseId"],
-            onDelete = ForeignKey.CASCADE // Protege la integridad del ejercicio
+            onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [Index("sessionId"), Index("slotId"), Index("exerciseId")]
@@ -143,13 +171,13 @@ data class WorkoutSessionEntity(
 data class WorkoutSetEntity(
     @PrimaryKey(autoGenerate = true)
     val setId: Long = 0,
-    val sessionId: Long,        // Sesión a la que pertenece esta serie
-    val slotId: Long?,          // Slot de rutina que se está ejecutando
-    val exerciseId: String,       // Ejercicio único al que pertenece esta serie
-    val setNumber: Int,         // Número ordinal de la serie dentro del slot (1, 2, 3…)
-    val weightKg: Float,        // Peso utilizado en kilogramos
-    val reps: Int,              // Repeticiones completadas
-    val rir: Int? = null,       // Repeticiones en reserva (0–5); null si RIR está desactivado
-    val isRirEnabled: Boolean,  // true = el usuario midió el RIR; false = reps fijas
-    val rirFactor: Float        // Factor calculado y persistido para uso directo en el Módulo 4
+    val sessionId: Long,        // A qué sesión pertenece
+    val slotId: Long?,          // Qué bloque de la rutina estaba completando
+    val exerciseId: String,     // Qué ejercicio físico realizó
+    val setNumber: Int,         // Ordinal (Serie 1, Serie 2, etc.)
+    val weightKg: Float,        // Peso levantado
+    val reps: Int,              // Repeticiones logradas
+    val rir: Int? = null,       // Repeticiones en Reserva (intensidad percibida)
+    val isRirEnabled: Boolean,  // Bandera para saber si el RIR fue medido
+    val rirFactor: Float        // Factor matemático pre-calculado para facilitar consultas de análisis
 )
