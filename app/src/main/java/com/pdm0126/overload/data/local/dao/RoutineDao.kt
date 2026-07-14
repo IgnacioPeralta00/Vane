@@ -6,79 +6,78 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import com.pdm0126.overload.data.local.entity.DayEntity
-import com.pdm0126.overload.data.local.entity.MicrocycleEntity
-import com.pdm0126.overload.data.local.entity.SlotEntity
-import com.pdm0126.overload.data.local.relation.DayWithSlots
-import com.pdm0126.overload.data.local.relation.MicrocycleWithDays
+import com.pdm0126.overload.data.local.entity.RoutineDayEntity
+import com.pdm0126.overload.data.local.entity.RoutineEntity
+import com.pdm0126.overload.data.local.entity.DayExerciseEntity
+import com.pdm0126.overload.data.local.relation.DayWithExercises
+import com.pdm0126.overload.data.local.relation.RoutineWithDays
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RoutineDao {
 
-    // Inserciones
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMicrocycle(microcycle: MicrocycleEntity): Long
+    suspend fun insertRoutine(routine: RoutineEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertDay(day: DayEntity): Long
+    suspend fun insertDay(day: RoutineDayEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSlot(slot: SlotEntity): Long
+    suspend fun insertExercise(exercise: DayExerciseEntity): Long
 
     // Actualizaciones/Borrados
     @Update
-    suspend fun updateMicrocycle(microcycle: MicrocycleEntity)
+    suspend fun updateRoutine(routine: RoutineEntity)
 
     @Update
-    suspend fun updateDay(day: DayEntity)
+    suspend fun updateDay(day: RoutineDayEntity)
 
-    @Query("UPDATE slots_table SET targetReps = :targetReps WHERE slotId = :slotId")
-    suspend fun updateSlotTargetReps(slotId: Long, targetReps: Int?)
+    @Query("UPDATE day_exercises_table SET targetReps = :targetReps WHERE dayExerciseId = :dayExerciseId")
+    suspend fun updateTargetReps(dayExerciseId: Long, targetReps: Int?)
 
-    @Query("DELETE FROM slots_table WHERE slotId = :slotId")
-    suspend fun deleteSlotById(slotId: Long?)
+    @Query("DELETE FROM day_exercises_table WHERE dayExerciseId = :dayExerciseId")
+    suspend fun deleteExercise(dayExerciseId: Long?)
 
-    @Query("UPDATE slots_table SET targetSets = :targetSets WHERE slotId = :slotId")
-    suspend fun updateSlotTargetSets(slotId: Long, targetSets: Int)
+    @Query("UPDATE day_exercises_table SET targetSets = :targetSets WHERE dayExerciseId = :dayExerciseId")
+    suspend fun updateTargetSets(dayExerciseId: Long, targetSets: Int)
 
-    @Query("DELETE FROM days_table WHERE dayId = :dayId")
+    @Query("DELETE FROM routine_days_table WHERE dayId = :dayId")
     suspend fun deleteDay(dayId: Long)
 
-    @Query("UPDATE days_table SET focus = :newFocus WHERE dayId = :dayId")
+    @Query("UPDATE routine_days_table SET focus = :newFocus WHERE dayId = :dayId")
     suspend fun updateDayFocus(dayId: Long, newFocus: String)
-    @Query("UPDATE microcycles_table SET name = :newName WHERE microcycleId = :microcycleId")
-    suspend fun updateMicrocycleName(microcycleId: Long, newName: String)
-    @Query("DELETE FROM microcycles_table WHERE microcycleId = :microcycleId")
-    suspend fun deleteMicrocycle(microcycleId: Long)
+    @Query("UPDATE routines_table SET name = :newName WHERE routineId = :routineId")
+    suspend fun updateRoutineName(routineId: Long, newName: String)
+    @Query("DELETE FROM routines_table WHERE routineId = :routineId")
+    suspend fun deleteMicrocycle(routineId: Long)
 
     // Consultas principales
     // Con @Transaction room lee nuestras clases de relación y arma el arbol completo
     @Transaction
-    @Query("SELECT * FROM microcycles_table WHERE isActive = 1 LIMIT 1")
-    fun getActiveMicrocycle(): Flow<MicrocycleWithDays?>
+    @Query("SELECT * FROM routines_table WHERE isActive = 1 LIMIT 1")
+    fun getActiveRoutine(): Flow<RoutineWithDays?>
 
     @Transaction
-    @Query("SELECT * FROM microcycles_table")
-    fun getAllMicrocycles(): Flow<List<MicrocycleWithDays>>
+    @Query("SELECT * FROM routines_table")
+    fun getAllRoutines(): Flow<List<RoutineWithDays>>
 
     @Transaction
-    @Query("SELECT * FROM microcycles_table WHERE microcycleId = :microcycleId")
-    fun getMicrocycleById(microcycleId: Long): Flow<MicrocycleWithDays?>
+    @Query("SELECT * FROM routines_table WHERE routineId = :routineId")
+    fun getRoutineById(routineId: Long): Flow<RoutineWithDays?>
 
     @Transaction
-    @Query("SELECT * FROM days_table WHERE dayId = :dayId LIMIT 1")
-    fun getDayWithSlots(dayId: Long?): Flow<DayWithSlots?>
+    @Query("SELECT * FROM routine_days_table WHERE dayId = :dayId LIMIT 1")
+    fun getDayWithExercises(dayId: Long?): Flow<DayWithExercises?>
 
     @Transaction
-    suspend fun updateActiveMicrocycle(microcycleId: Long) {
-        clearAllActiveMicrocycles()
-        setActiveMicrocycleById(microcycleId)
+    suspend fun updateActiveRoutine(routineId: Long) {
+        deactivateAllRoutines()
+        setRoutineActive(routineId)
     }
 
-    @Query("UPDATE microcycles_table SET isActive = 0")
-    suspend fun clearAllActiveMicrocycles()
+    @Query("UPDATE routines_table SET isActive = 0")
+    suspend fun deactivateAllRoutines()
 
-    @Query("UPDATE microcycles_table SET isActive = 1 WHERE microcycleId = :microcycleId")
-    suspend fun setActiveMicrocycleById(microcycleId: Long)
+    @Query("UPDATE routines_table SET isActive = 1 WHERE routineId = :routineId")
+    suspend fun setRoutineActive(routineId: Long)
 }

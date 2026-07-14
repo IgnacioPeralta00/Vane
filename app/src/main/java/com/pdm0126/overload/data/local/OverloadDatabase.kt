@@ -13,9 +13,9 @@ import com.pdm0126.overload.data.local.dao.ExerciseDao
 import com.pdm0126.overload.data.local.dao.RoutineDao
 import com.pdm0126.overload.data.local.dao.WorkoutDao
 import com.pdm0126.overload.data.local.entity.ExerciseEntity
-import com.pdm0126.overload.data.local.entity.DayEntity
-import com.pdm0126.overload.data.local.entity.MicrocycleEntity
-import com.pdm0126.overload.data.local.entity.SlotEntity
+import com.pdm0126.overload.data.local.entity.RoutineDayEntity
+import com.pdm0126.overload.data.local.entity.RoutineEntity
+import com.pdm0126.overload.data.local.entity.DayExerciseEntity
 import com.pdm0126.overload.data.local.entity.WorkoutSessionEntity
 import com.pdm0126.overload.data.local.entity.WorkoutSetEntity
 import kotlinx.coroutines.CoroutineScope
@@ -36,9 +36,9 @@ import kotlinx.serialization.json.Json
 @Database(
     entities = [
         ExerciseEntity::class,
-        MicrocycleEntity::class,
-        DayEntity::class,
-        SlotEntity::class,
+        RoutineEntity::class,
+        RoutineDayEntity::class,
+        DayExerciseEntity::class,
         WorkoutSessionEntity::class,
         WorkoutSetEntity::class
     ],
@@ -59,9 +59,7 @@ abstract class OverloadDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun analysisDao(): AnalysisDao
 
-    // =================================================================================================
     // PATRÓN SINGLETON (Gestión de Memoria)
-    // =================================================================================================
     companion object {
         /**
          * [@Volatile]
@@ -98,9 +96,7 @@ abstract class OverloadDatabase : RoomDatabase() {
         }
     }
 
-    // =================================================================================================
     // ESTRATEGIA DEL "DÍA CERO" (Pre-población)
-    // =================================================================================================
 
     /**
      * [OverloadDatabaseCallback]

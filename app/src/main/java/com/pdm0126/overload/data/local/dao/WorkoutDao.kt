@@ -46,12 +46,12 @@ interface WorkoutDao {
     suspend fun deleteSessionById(sessionId: Long)
 
     // Todas las series de una sesión (usado para el resumen final)
-    @Query("SELECT * FROM workout_sets_table WHERE sessionId = :sessionId ORDER BY slotId, setNumber")
+    @Query("SELECT * FROM workout_sets_table WHERE sessionId = :sessionId ORDER BY dayExerciseId, setNumber")
     fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSetEntity>>
 
     // Series de un slot específico dentro de la sesión activa (para expandir una tarjeta de ejercicio)
-    @Query("SELECT * FROM workout_sets_table WHERE slotId = :slotId AND sessionId = :sessionId ORDER BY setNumber")
-    fun getSetsBySlotAndSession(slotId: Long, sessionId: Long): Flow<List<WorkoutSetEntity>>
+    @Query("SELECT * FROM workout_sets_table WHERE dayExerciseId = :dayExerciseId AND sessionId = :sessionId ORDER BY setNumber")
+    fun getSetsByExercise(dayExerciseId: Long, sessionId: Long): Flow<List<WorkoutSetEntity>>
 
     // Series del último slot completado en una sesión anterior (para la referencia histórica por ejercicio)
     @Query("""

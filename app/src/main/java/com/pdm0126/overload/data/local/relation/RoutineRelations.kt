@@ -2,14 +2,14 @@ package com.pdm0126.overload.data.local.relation
 
 import androidx.room.Embedded
 import androidx.room.Relation
-import com.pdm0126.overload.data.local.entity.DayEntity
+import com.pdm0126.overload.data.local.entity.RoutineDayEntity
 import com.pdm0126.overload.data.local.entity.ExerciseEntity
-import com.pdm0126.overload.data.local.entity.MicrocycleEntity
-import com.pdm0126.overload.data.local.entity.SlotEntity
+import com.pdm0126.overload.data.local.entity.RoutineEntity
+import com.pdm0126.overload.data.local.entity.DayExerciseEntity
 
 // Un Slot con la metadata completa de su ejercicio
-data class SlotWithExercise(
-    @Embedded val slot: SlotEntity,
+data class DayExerciseWithExercise(
+    @Embedded val dayExercise: DayExerciseEntity,
     @Relation(
         parentColumn = "exerciseId",
         entityColumn = "exerciseId"
@@ -18,24 +18,24 @@ data class SlotWithExercise(
 )
 
 // Un día con todos sus Slots para ejercicios ordenados
-data class DayWithSlots(
-    @Embedded val day: DayEntity,
+data class DayWithExercises(
+    @Embedded val day: RoutineDayEntity,
     @Relation(
-        entity = SlotEntity::class,
+        entity = DayExerciseEntity::class,
         parentColumn = "dayId",
         entityColumn = "dayId"
     )
-    val slots: List<SlotWithExercise>
+    val slots: List<DayExerciseWithExercise>
 )
 
 // El microciclo final que contiene todos sus días ordenados
-data class MicrocycleWithDays(
-    @Embedded val microcycle: MicrocycleEntity,
+data class RoutineWithDays(
+    @Embedded val microcycle: RoutineEntity,
     @Relation(
-        entity = DayEntity::class,
-        parentColumn = "microcycleId",
-        entityColumn = "microcycleId"
+        entity = RoutineDayEntity::class,
+        parentColumn = "routineId",
+        entityColumn = "routineId"
     )
-    val days: List<DayWithSlots>
+    val days: List<DayWithExercises>
 )
 

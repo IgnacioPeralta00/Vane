@@ -10,7 +10,7 @@ fun WorkoutSetEntity.toDomainModel(): WorkoutSet {
     return WorkoutSet(
         setId = setId,
         sessionId = sessionId,
-        slotId = slotId,
+        slotId = dayExerciseId,
         exerciseId = exerciseId,
         setNumber = setNumber,
         weightKg = weightKg,
