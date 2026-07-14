@@ -14,12 +14,12 @@ import kotlinx.coroutines.launch
 
 data class RoutineEditorUiState(
     val isLoading: Boolean = true,
-    val microcycle: Routine? = null,
+    val routine: Routine? = null,
     val isWorkoutSessionActive: Boolean = false
 )
 
 class RoutineEditorViewModel(
-    private val microcycleId: Long,
+    private val routineId: Long,
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository
 ) : ViewModel() {
@@ -30,12 +30,12 @@ class RoutineEditorViewModel(
     init {
         viewModelScope.launch {
             combine(
-                routineRepository.getRoutineById(microcycleId),
+                routineRepository.getRoutineById(routineId),
                 workoutRepository.getActiveSession()
-            ) { microcycle, activeSession ->
+            ) { routine, activeSession ->
                 RoutineEditorUiState(
                     isLoading = false,
-                    microcycle = microcycle,
+                    routine = routine,
                     isWorkoutSessionActive = activeSession != null
                 )
             }.collect { state ->
@@ -47,30 +47,30 @@ class RoutineEditorViewModel(
     fun renameRoutine(newName: String) {
         if (newName.isBlank()) return
         viewModelScope.launch {
-            routineRepository.updateRoutineName(microcycleId, newName.trim())
+            routineRepository.updateRoutineName(routineId, newName.trim())
         }
     }
 
     fun setActive() {
         viewModelScope.launch {
-            routineRepository.updateActiveRoutine(microcycleId)
+            routineRepository.updateActiveRoutine(routineId)
         }
     }
 
     fun deleteRoutine() {
         viewModelScope.launch {
-            routineRepository.deleteRoutine(microcycleId)
+            routineRepository.deleteRoutine(routineId)
         }
     }
 
     fun addDay() {
-        val currentMicrocycle = _uiState.value.microcycle ?: return
-        if (currentMicrocycle.days.size >= 9) return
+        val currentRoutine = _uiState.value.routine ?: return
+        if (currentRoutine.days.size >= 9) return
 
         viewModelScope.launch {
-            val nextOrder = (currentMicrocycle.days.maxOfOrNull { it.order } ?: 0) + 1
+            val nextOrder = (currentRoutine.days.maxOfOrNull { it.order } ?: 0) + 1
             routineRepository.addDay(
-                routineId = microcycleId,
+                routineId = routineId,
                 order = nextOrder,
                 focus = "Día $nextOrder"
             )
@@ -84,11 +84,11 @@ class RoutineEditorViewModel(
     }
 
     companion object {
-        fun provideFactory(microcycleId: Long) = viewModelFactory {
+        fun provideFactory(routineId: Long) = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as OverloadApplication
                 RoutineEditorViewModel(
-                    microcycleId = microcycleId,
+                    routineId = routineId,
                     routineRepository = app.overloadProvider.provideRoutineRepository(),
                     workoutRepository = app.overloadProvider.provideWorkoutRepository()
                 )

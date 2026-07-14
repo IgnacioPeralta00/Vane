@@ -26,13 +26,13 @@ class RoutineViewModel(
             combine(
                 routineRepository.getAllRoutines(),
                 workoutRepository.getActiveSession()
-            ) { microcycles, activeSession ->
-                val activeId = microcycles.find { it.isActive }?.routineId
-                val sortedMicrocycles = microcycles.sortedByDescending { it.isActive }
+            ) { routines, activeSession ->
+                val activeId = routines.find { it.isActive }?.routineId
+                val sortedRoutines = routines.sortedByDescending { it.isActive }
 
                 RoutinesUiState(
-                    savedMicrocycles = sortedMicrocycles,
-                    activeMicrocycleId = activeId,
+                    savedRoutines = sortedRoutines,
+                    activeRoutineId = activeId,
                     isWorkoutSessionActive = activeSession != null
                 )
             }.collect { state ->
@@ -40,19 +40,19 @@ class RoutineViewModel(
             }
         }
     }
-    fun createMicrocycleFromBlueprint(trainingSplit: TrainingSplit) {
+    fun createRoutineFromBlueprint(trainingSplit: TrainingSplit) {
         viewModelScope.launch {
             val state = _uiState.value
-            val isFirst = state.savedMicrocycles.isEmpty()
+            val isFirst = state.savedRoutines.isEmpty()
 
-            val newMicrocycleId = routineRepository.createRoutine(
+            val newRoutineId = routineRepository.createRoutine(
                 name = "Nuevo: ${trainingSplit.name}",
                 trainingSplit = trainingSplit.name,
                 isActive = isFirst
             )
             trainingSplit.defaultDays.forEachIndexed { index, dayName ->
                 routineRepository.addDay(
-                    routineId = newMicrocycleId,
+                    routineId = newRoutineId,
                     order = index + 1,
                     focus = dayName
                 )

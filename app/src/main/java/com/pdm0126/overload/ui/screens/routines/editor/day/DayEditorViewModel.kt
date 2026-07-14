@@ -47,23 +47,23 @@ class DayEditorViewModel(
         }
     }
 
-    fun updateTargetSets(slotId: Long, newSets: Int) {
+    fun updateTargetSets(dayExerciseId: Long, newSets: Int) {
         if (newSets in 1..10) {
             viewModelScope.launch {
-                routineRepository.updateTargetSets(slotId, newSets)
+                routineRepository.updateTargetSets(dayExerciseId, newSets)
             }
         }
     }
-    fun updateTargetReps(slotId: Long, newReps: Int?) {
+    fun updateTargetReps(dayExerciseId: Long, newReps: Int?) {
         if (newReps == null || newReps in 1..20) {
             viewModelScope.launch {
-                routineRepository.updateTargetReps(slotId, newReps)
+                routineRepository.updateTargetReps(dayExerciseId, newReps)
             }
         }
     }
 
-    fun removeSlot(slotId: Long?) {
-        viewModelScope.launch { routineRepository.removeExercise(slotId) }
+    fun removeExercise(dayExerciseId: Long?) {
+        viewModelScope.launch { routineRepository.removeExercise(dayExerciseId) }
     }
 
     fun updateDayName(newName: String) {

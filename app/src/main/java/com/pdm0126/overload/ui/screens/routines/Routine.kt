@@ -67,7 +67,7 @@ fun RoutinesListContent(
         },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            if (state.savedMicrocycles.isEmpty()) {
+            if (state.savedRoutines.isEmpty()) {
                 Column(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -92,9 +92,9 @@ fun RoutinesListContent(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(state.savedMicrocycles, key = { it.routineId }) { microcycle ->
+                    items(state.savedRoutines, key = { it.routineId }) { microcycle ->
                         val isEditorBlocked = microcycle.isActive && state.isWorkoutSessionActive
-                        MicrocycleCard(
+                        RoutineItem(
                             microcycle = microcycle,
                             onNavigateToRoutineEditor = { clickedId ->
                                 if (isEditorBlocked) {
@@ -129,7 +129,7 @@ fun RoutinesListContent(
 }
 
 @Composable
-fun MicrocycleCard(
+fun RoutineItem(
     microcycle: Routine,
     onNavigateToRoutineEditor: (Long) -> Unit,
     isEditorBlocked: Boolean = false
@@ -187,7 +187,7 @@ fun MicrocycleCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BlueprintSelectionScreen(
+fun SplitBlueprintSelector(
     viewModel: RoutineViewModel = viewModel(factory = RoutineViewModel.Factory),
     onBackClick: () -> Unit,
     onRoutineCreated: () -> Unit
@@ -195,7 +195,7 @@ fun BlueprintSelectionScreen(
     var trainingSplitToConfirm by rememberSaveable { mutableStateOf<TrainingSplit?>(null) }
 
     OverloadScaffold(
-        title = "Elige un Sistema",
+        title = "Elige un Split de entrenamiento",
         showBackButton = true,
         onBackClick = onBackClick
     ) { paddingValues ->
@@ -319,12 +319,12 @@ fun BlueprintSelectionScreen(
     if (trainingSplitToConfirm != null) {
         OverloadConfirmDialog(
             title = "Crear Nueva Rutina",
-            text = "¿Deseas crear un nuevo microciclo basado en el sistema ${trainingSplitToConfirm!!.name}?",
+            text = "¿Deseas crear una rutina basada en el split ${trainingSplitToConfirm!!.name}?",
             confirmText = "Crear",
             dismissText = "Cancelar",
             icon = Icons.Default.Create,
             onConfirm = {
-                viewModel.createMicrocycleFromBlueprint(trainingSplitToConfirm!!)
+                viewModel.createRoutineFromBlueprint(trainingSplitToConfirm!!)
                 trainingSplitToConfirm = null
                 onRoutineCreated() },
             onDismiss = { trainingSplitToConfirm = null }

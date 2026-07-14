@@ -316,7 +316,7 @@ fun DayEditorScreen(
                 dismissText = "Cancelar",
                 isDestructive = true,
                 icon = Icons.Default.DeleteOutline,
-                onConfirm = { viewModel.removeSlot(slotToDeleteId) ; showDeleteExerciseDialog = false },
+                onConfirm = { viewModel.removeExercise(slotToDeleteId) ; showDeleteExerciseDialog = false },
                 onDismiss = { showDeleteExerciseDialog = false }
             )
         }

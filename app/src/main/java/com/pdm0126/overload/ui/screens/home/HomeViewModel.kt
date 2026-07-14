@@ -1,4 +1,4 @@
-package com.pdm0126.overload.ui.screens.dashboard
+package com.pdm0126.overload.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -12,23 +12,23 @@ import com.pdm0126.overload.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class DashboardViewModel(
+class HomeViewModel(
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DashboardUiState())
-    val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
             combine(
                 routineRepository.getActiveRoutine(),
                 workoutRepository.getActiveSession()
-            ) { microcycle, activeSession ->
-                DashboardUiState(
+            ) { routine, activeSession ->
+                HomeUiState(
                     isLoading = false,
-                    activeMicrocycle = microcycle,
+                    activeRoutine = routine,
                     activeSessionDayId = activeSession?.dayId
                 )
             }.collect { state ->
@@ -48,7 +48,7 @@ class DashboardViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as OverloadApplication
-                DashboardViewModel(
+                HomeViewModel(
                     routineRepository = app.overloadProvider.provideRoutineRepository(),
                     workoutRepository = app.overloadProvider.provideWorkoutRepository()
                 )

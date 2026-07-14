@@ -22,24 +22,24 @@ import com.pdm0126.overload.ui.components.OverloadScaffold
 
 @Composable
 fun RoutineEditorScreen(
-    microcycleId: Long,
+    routineId: Long,
     viewModel: RoutineEditorViewModel = viewModel(
-        factory = RoutineEditorViewModel.provideFactory(microcycleId),
-        key = microcycleId.toString()
+        factory = RoutineEditorViewModel.provideFactory(routineId),
+        key = routineId.toString()
     ),
     onBackClick: () -> Unit,
     onNavigateToDayEditor: (Long) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val microcycle = state.microcycle
+    val routine = state.routine
 
-    LaunchedEffect(microcycle) {
-        if (!state.isLoading && microcycle == null) {
+    LaunchedEffect(routine) {
+        if (!state.isLoading && routine == null) {
             onBackClick()
         }
     }
 
-    if (microcycle == null) return
+    if (routine == null) return
 
     var showTopBarMenu by rememberSaveable { mutableStateOf(false) }
     var menuDayId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -82,7 +82,7 @@ fun RoutineEditorScreen(
                             )
                         }
                     )
-                    if (!microcycle.isActive && !isWorkoutSessionActive) {
+                    if (!routine.isActive && !isWorkoutSessionActive) {
                         DropdownMenuItem(
                             text = { Text("Activar Rutina", color = MaterialTheme.colorScheme.onSurface) },
                             onClick = {
@@ -116,7 +116,7 @@ fun RoutineEditorScreen(
             }
         },
         floatingActionButton = {
-            if (microcycle.days.size < 9) {
+            if (routine.days.size < 9) {
                 FloatingActionButton(
                     onClick = { viewModel.addDay() },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -145,7 +145,7 @@ fun RoutineEditorScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = microcycle.name,
+                                text = routine.name,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -154,13 +154,13 @@ fun RoutineEditorScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Sistema Base: ${microcycle.splitType}\nDuración: ${microcycle.days.size} días",
+                                text = "Sistema Base: ${routine.splitType}\nDuración: ${routine.days.size} días",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        if (microcycle.isActive) {
+                        if (routine.isActive) {
                             Spacer(modifier = Modifier.width(12.dp))
                             Icon(
                                 imageVector = Icons.Default.Star,
@@ -185,7 +185,7 @@ fun RoutineEditorScreen(
                 }
             }
 
-            itemsIndexed(microcycle.days, key = { _, day -> day.dayId }) { index, day ->
+            itemsIndexed(routine.days, key = { _, day -> day.dayId }) { index, day ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
@@ -275,7 +275,7 @@ fun RoutineEditorScreen(
 
             OverloadInputDialog(
                 title = "Renombrar Rutina",
-                initialValue = microcycle.name,
+                initialValue = routine.name,
                 label = "Nuevo nombre",
                 confirmText = "Guardar",
                 dismissText = "Cancelar",

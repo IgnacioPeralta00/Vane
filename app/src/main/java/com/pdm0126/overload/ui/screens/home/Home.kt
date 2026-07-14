@@ -1,13 +1,11 @@
-package com.pdm0126.overload.ui.screens.dashboard
+package com.pdm0126.overload.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.AccessibleForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -25,18 +22,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
-import com.pdm0126.overload.ui.components.OverloadInfoDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 import kotlinx.coroutines.launch
 
 @Composable
-fun DashboardScreen(
-    viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
+fun HomeScreen(
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
     onNavigateToActiveWorkout: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isLoading = uiState.isLoading
-    val activeMicrocycle = uiState.activeMicrocycle
+    val activeRoutine = uiState.activeRoutine
     val activeSessionDayId = uiState.activeSessionDayId
 
     var startWorkoutDialog by rememberSaveable { mutableStateOf(false) }
@@ -55,7 +51,7 @@ fun DashboardScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
 
-                activeMicrocycle == null -> {
+                activeRoutine == null -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center).padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -88,7 +84,7 @@ fun DashboardScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = activeMicrocycle.name,
+                                    text = activeRoutine.name,
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -101,7 +97,7 @@ fun DashboardScreen(
                             }
                         }
 
-                        itemsIndexed(activeMicrocycle.days, key = { _, day -> day.dayId }) { index, day ->
+                        itemsIndexed(activeRoutine.days, key = { _, day -> day.dayId }) { index, day ->
 
                             val isThisDayActive = activeSessionDayId == day.dayId
                             val hasOtherActiveSession = activeSessionDayId != null && !isThisDayActive
@@ -181,10 +177,10 @@ fun DashboardScreen(
                                         tint = if (isThisDayActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
-                                val isNextDayActive = remember(activeMicrocycle.days, activeSessionDayId) {
+                                val isNextDayActive = remember(activeRoutine.days, activeSessionDayId) {
                                     val nextIndex = index + 1
-                                    if (nextIndex < activeMicrocycle.days.size) {
-                                        activeMicrocycle.days[nextIndex].dayId == activeSessionDayId
+                                    if (nextIndex < activeRoutine.days.size) {
+                                        activeRoutine.days[nextIndex].dayId == activeSessionDayId
                                     } else false
                                 }
 

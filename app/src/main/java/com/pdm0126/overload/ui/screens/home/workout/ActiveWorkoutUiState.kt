@@ -1,4 +1,4 @@
-package com.pdm0126.overload.ui.screens.dashboard.workout
+package com.pdm0126.overload.ui.screens.home.workout
 
 import com.pdm0126.overload.domain.model.RoutineDay
 import com.pdm0126.overload.domain.model.WorkoutSession

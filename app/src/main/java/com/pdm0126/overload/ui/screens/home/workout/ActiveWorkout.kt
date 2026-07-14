@@ -1,4 +1,4 @@
-package com.pdm0126.overload.ui.screens.dashboard.workout
+package com.pdm0126.overload.ui.screens.home.workout
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -115,9 +115,9 @@ fun ActiveWorkoutScreen(
                         val slotSets = sessionSets.filter { it.dayExerciseId == slot.dayExerciseId }
                         val historicalSets = lastSetsMap[slot.exercise.id] ?: emptyList()
 
-                        ActiveSlotItem(
+                        ExerciseLogCard(
                             index = index + 1,
-                            slot = slot,
+                            dayExercise = slot,
                             loggedSets = slotSets,
                             lastSets = historicalSets,
                             onLogSet = viewModel::logSet,
@@ -183,16 +183,16 @@ fun ActiveWorkoutScreen(
     }
 }
 @Composable
-fun ActiveSlotItem(
+fun ExerciseLogCard(
     index: Int,
-    slot: DayExercise,
+    dayExercise: DayExercise,
     loggedSets: List<WorkoutSet>,
     lastSets: List<WorkoutSet>,
     onLogSet: (Long, String, Int, Float, Int, Int?, Boolean) -> Unit,
     onDeleteSet: (Long) -> Unit
 ) {
     var weightInput by rememberSaveable { mutableStateOf("") }
-    var repsInput by rememberSaveable { mutableIntStateOf(slot.targetReps ?: 8) }
+    var repsInput by rememberSaveable { mutableIntStateOf(dayExercise.targetReps ?: 8) }
 
     var isRirEnabled by rememberSaveable { mutableStateOf(true) }
     var rirInput by rememberSaveable { mutableIntStateOf(2) }
@@ -200,7 +200,7 @@ fun ActiveSlotItem(
     var showRepsMenu by remember { mutableStateOf(false) }
 
     val nextSetNumber = (loggedSets.maxOfOrNull { it.setNumber } ?: 0) + 1
-    val isCompleted = loggedSets.size >= slot.targetSets
+    val isCompleted = loggedSets.size >= dayExercise.targetSets
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -220,14 +220,14 @@ fun ActiveSlotItem(
             Column(modifier = Modifier.weight(1f)) {
 
                 Text(
-                    text = slot.exercise.name,
+                    text = dayExercise.exercise.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Objetivo: ${slot.targetSets} Series" + if (slot.targetReps != null) " de ${slot.targetReps} reps" else "",
+                    text = "Objetivo: ${dayExercise.targetSets} Series" + if (dayExercise.targetReps != null) " de ${dayExercise.targetReps} reps" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -413,8 +413,8 @@ fun ActiveSlotItem(
                                 if (weight != null) {
                                     val finalRir = if (isRirEnabled) rirInput else null
                                     onLogSet(
-                                        slot.dayExerciseId,
-                                        slot.exercise.id,
+                                        dayExercise.dayExerciseId,
+                                        dayExercise.exercise.id,
                                         nextSetNumber,
                                         weight,
                                         repsInput,

@@ -22,11 +22,11 @@ import com.pdm0126.overload.ui.routes.Routes
 import com.pdm0126.overload.ui.components.OverloadScaffold
 import com.pdm0126.overload.ui.screens.analysis.AnalysisScreen
 import com.pdm0126.overload.ui.screens.analysis.AnalysisViewModel
-import com.pdm0126.overload.ui.screens.dashboard.DashboardScreen
-import com.pdm0126.overload.ui.screens.dashboard.workout.ActiveWorkoutScreen
+import com.pdm0126.overload.ui.screens.home.HomeScreen
+import com.pdm0126.overload.ui.screens.home.workout.ActiveWorkoutScreen
 import com.pdm0126.overload.ui.screens.detail.DetailScreen
 import com.pdm0126.overload.ui.screens.library.LibraryScreen
-import com.pdm0126.overload.ui.screens.routines.BlueprintSelectionScreen
+import com.pdm0126.overload.ui.screens.routines.SplitBlueprintSelector
 import com.pdm0126.overload.ui.screens.routines.RoutinesScreen
 import com.pdm0126.overload.ui.screens.routines.editor.day.DayEditorScreen
 import com.pdm0126.overload.ui.screens.routines.editor.day.DayEditorViewModel
@@ -34,7 +34,7 @@ import com.pdm0126.overload.ui.screens.routines.editor.routine.RoutineEditorScre
 
 @Composable
 fun OverloadApp() {
-    val backStack = rememberNavBackStack(Routes.Dashboard)
+    val backStack = rememberNavBackStack(Routes.Home)
     val currentDestination = backStack.lastOrNull()
 
     // Scaffold global que solo maneja la barra inferior
@@ -45,8 +45,8 @@ fun OverloadApp() {
                 onNavigate = { route ->
                     if (currentDestination != route) {
                         backStack.clear()
-                        if (route != Routes.Dashboard) {
-                            backStack.add(Routes.Dashboard)
+                        if (route != Routes.Home) {
+                            backStack.add(Routes.Home)
                         }
                         backStack.add(route)
                     }
@@ -61,8 +61,8 @@ fun OverloadApp() {
                 .consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding())),
             onBack = { backStack.removeLastOrNull() },
             entryProvider = entryProvider {
-                entry<Routes.Dashboard> {
-                    DashboardScreen(
+                entry<Routes.Home> {
+                    HomeScreen(
                         onNavigateToActiveWorkout = { backStack.add(Routes.ActiveWorkout) }
                     )
                 }
@@ -80,14 +80,14 @@ fun OverloadApp() {
 
                 entry<Routes.RoutineEditor> { entry ->
                     RoutineEditorScreen(
-                        microcycleId = entry.microcycleId,
+                        routineId = entry.microcycleId,
                         onBackClick = { backStack.removeLastOrNull() },
                         onNavigateToDayEditor = { dayId -> backStack.add(Routes.DayEditor(dayId)) }
                     )
                 }
 
                 entry<Routes.BlueprintSelection> {
-                    BlueprintSelectionScreen(
+                    SplitBlueprintSelector(
                         onBackClick = { backStack.removeLastOrNull() },
                         onRoutineCreated = { backStack.removeLastOrNull() }
                     )

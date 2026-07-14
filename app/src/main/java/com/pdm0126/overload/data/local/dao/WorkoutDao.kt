@@ -26,7 +26,7 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions_table WHERE endTimestamp IS NULL LIMIT 1")
     fun getActiveSession(): Flow<SessionWithSets?>
 
-    // Historial de sesiones para un día específico (para la referencia del Dashboard)
+    // Historial de sesiones para un día específico (para la referencia del Home)
     @Query("SELECT * FROM workout_sessions_table WHERE dayId = :dayId ORDER BY startTimestamp DESC")
     fun getSessionsByDayId(dayId: Long): Flow<List<WorkoutSessionEntity>>
 

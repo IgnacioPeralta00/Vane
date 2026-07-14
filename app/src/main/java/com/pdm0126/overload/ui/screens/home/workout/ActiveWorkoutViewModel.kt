@@ -1,4 +1,4 @@
-package com.pdm0126.overload.ui.screens.dashboard.workout
+package com.pdm0126.overload.ui.screens.home.workout
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -85,10 +85,10 @@ class ActiveWorkoutViewModel(
         _isWorkoutFinished.value = false
     }
 
-    fun logSet(slotId: Long, exerciseId: String, setNumber: Int, weightKg: Float, reps: Int, rir: Int?, isRirEnabled: Boolean) {
+    fun logSet(dayExerciseId: Long, exerciseId: String, setNumber: Int, weightKg: Float, reps: Int, rir: Int?, isRirEnabled: Boolean) {
         val sessionId = _uiState.value.activeSession?.sessionId ?: return
         viewModelScope.launch {
-            workoutRepository.logSet(sessionId, slotId, exerciseId, setNumber, weightKg, reps, rir, isRirEnabled)
+            workoutRepository.logSet(sessionId, dayExerciseId, exerciseId, setNumber, weightKg, reps, rir, isRirEnabled)
         }
     }
 
