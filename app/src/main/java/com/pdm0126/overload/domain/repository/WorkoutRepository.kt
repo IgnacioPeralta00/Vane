@@ -13,7 +13,7 @@ interface WorkoutRepository {
     fun getSetsForSession(sessionId: Long): Flow<List<WorkoutSet>>
 
     // Flujo reactivo de las series de un slot específico dentro de la sesión activa
-    fun getSetsBySlotAndSession(slotId: Long, sessionId: Long): Flow<List<WorkoutSet>>
+    fun getSetsByExercise(dayExerciseId: Long, sessionId: Long): Flow<List<WorkoutSet>>
 
     // Recupera la referencia histórica de las series del slot en la sesión anterior del mismo día
     suspend fun getLastSetsForExercise(exerciseId: String): List<WorkoutSet>
@@ -29,7 +29,7 @@ interface WorkoutRepository {
     // Registra una serie individual. Aplica la lógica de rirFactor internamente.
     suspend fun logSet(
         sessionId: Long,
-        slotId: Long?,
+        dayExerciseId: Long?,
         exerciseId: String,
         setNumber: Int,
         weightKg: Float,

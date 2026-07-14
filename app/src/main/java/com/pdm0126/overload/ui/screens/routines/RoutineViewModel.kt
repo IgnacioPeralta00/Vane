@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.overload.OverloadApplication
-import com.pdm0126.overload.domain.model.Blueprint
+import com.pdm0126.overload.domain.model.TrainingSplit
 import com.pdm0126.overload.domain.repository.RoutineRepository
 import com.pdm0126.overload.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
@@ -24,10 +24,10 @@ class RoutineViewModel(
     init {
         viewModelScope.launch {
             combine(
-                routineRepository.getAllMicrocycles(),
+                routineRepository.getAllRoutines(),
                 workoutRepository.getActiveSession()
             ) { microcycles, activeSession ->
-                val activeId = microcycles.find { it.isActive }?.microcycleId
+                val activeId = microcycles.find { it.isActive }?.routineId
                 val sortedMicrocycles = microcycles.sortedByDescending { it.isActive }
 
                 RoutinesUiState(
@@ -40,19 +40,19 @@ class RoutineViewModel(
             }
         }
     }
-    fun createMicrocycleFromBlueprint(blueprint: Blueprint) {
+    fun createMicrocycleFromBlueprint(trainingSplit: TrainingSplit) {
         viewModelScope.launch {
             val state = _uiState.value
             val isFirst = state.savedMicrocycles.isEmpty()
 
-            val newMicrocycleId = routineRepository.createMicrocycle(
-                name = "Nuevo: ${blueprint.name}",
-                blueprintType = blueprint.name,
+            val newMicrocycleId = routineRepository.createRoutine(
+                name = "Nuevo: ${trainingSplit.name}",
+                trainingSplit = trainingSplit.name,
                 isActive = isFirst
             )
-            blueprint.defaultDays.forEachIndexed { index, dayName ->
-                routineRepository.addDayToMicrocycle(
-                    microcycleId = newMicrocycleId,
+            trainingSplit.defaultDays.forEachIndexed { index, dayName ->
+                routineRepository.addDay(
+                    routineId = newMicrocycleId,
                     order = index + 1,
                     focus = dayName
                 )

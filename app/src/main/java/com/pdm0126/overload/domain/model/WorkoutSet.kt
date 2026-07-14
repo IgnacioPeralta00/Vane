@@ -3,7 +3,7 @@ package com.pdm0126.overload.domain.model
 data class WorkoutSet(
     val setId: Long,
     val sessionId: Long,
-    val slotId: Long?,
+    val dayExerciseId: Long?,
     val exerciseId: String,
     val setNumber: Int,
     val weightKg: Float,

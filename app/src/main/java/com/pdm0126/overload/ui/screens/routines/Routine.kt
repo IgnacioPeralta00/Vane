@@ -22,11 +22,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.overload.domain.model.Blueprint
-import com.pdm0126.overload.domain.model.BlueprintCatalog
-import com.pdm0126.overload.domain.model.RoutineMicrocycle
+import com.pdm0126.overload.domain.model.TrainingSplit
+import com.pdm0126.overload.domain.model.BlueprintSplitCatalog
+import com.pdm0126.overload.domain.model.Routine
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
-import com.pdm0126.overload.ui.components.OverloadInfoDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 import kotlinx.coroutines.launch
 
@@ -93,7 +92,7 @@ fun RoutinesListContent(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(state.savedMicrocycles, key = { it.microcycleId }) { microcycle ->
+                    items(state.savedMicrocycles, key = { it.routineId }) { microcycle ->
                         val isEditorBlocked = microcycle.isActive && state.isWorkoutSessionActive
                         MicrocycleCard(
                             microcycle = microcycle,
@@ -131,14 +130,14 @@ fun RoutinesListContent(
 
 @Composable
 fun MicrocycleCard(
-    microcycle: RoutineMicrocycle,
+    microcycle: Routine,
     onNavigateToRoutineEditor: (Long) -> Unit,
     isEditorBlocked: Boolean = false
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onNavigateToRoutineEditor(microcycle.microcycleId) }
+            .clickable { onNavigateToRoutineEditor(microcycle.routineId) }
             .padding(16.dp)
     ) {
         Row(
@@ -157,7 +156,7 @@ fun MicrocycleCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Sistema Base: ${microcycle.blueprintType}\nDuración: ${microcycle.days.size} días",
+                    text = "Sistema Base: ${microcycle.splitType}\nDuración: ${microcycle.days.size} días",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -193,7 +192,7 @@ fun BlueprintSelectionScreen(
     onBackClick: () -> Unit,
     onRoutineCreated: () -> Unit
 ) {
-    var blueprintToConfirm by rememberSaveable { mutableStateOf<Blueprint?>(null) }
+    var trainingSplitToConfirm by rememberSaveable { mutableStateOf<TrainingSplit?>(null) }
 
     OverloadScaffold(
         title = "Elige un Sistema",
@@ -213,9 +212,9 @@ fun BlueprintSelectionScreen(
                 )
             }
 
-            items(BlueprintCatalog.systems) { blueprint ->
+            items(BlueprintSplitCatalog.systems) { blueprint ->
                 Card(
-                    onClick = { blueprintToConfirm = blueprint },
+                    onClick = { trainingSplitToConfirm = blueprint },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -292,7 +291,7 @@ fun BlueprintSelectionScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${blueprint.minMicrocycleDays}-${blueprint.maxMicrocycleDays} días",
+                                    text = "${blueprint.minSplitDays}-${blueprint.maxSplitDays} días",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -317,18 +316,18 @@ fun BlueprintSelectionScreen(
             }
         }
     }
-    if (blueprintToConfirm != null) {
+    if (trainingSplitToConfirm != null) {
         OverloadConfirmDialog(
             title = "Crear Nueva Rutina",
-            text = "¿Deseas crear un nuevo microciclo basado en el sistema ${blueprintToConfirm!!.name}?",
+            text = "¿Deseas crear un nuevo microciclo basado en el sistema ${trainingSplitToConfirm!!.name}?",
             confirmText = "Crear",
             dismissText = "Cancelar",
             icon = Icons.Default.Create,
             onConfirm = {
-                viewModel.createMicrocycleFromBlueprint(blueprintToConfirm!!)
-                blueprintToConfirm = null
+                viewModel.createMicrocycleFromBlueprint(trainingSplitToConfirm!!)
+                trainingSplitToConfirm = null
                 onRoutineCreated() },
-            onDismiss = { blueprintToConfirm = null }
+            onDismiss = { trainingSplitToConfirm = null }
         )
     }
 }

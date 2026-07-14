@@ -10,7 +10,7 @@ fun WorkoutSetEntity.toDomainModel(): WorkoutSet {
     return WorkoutSet(
         setId = setId,
         sessionId = sessionId,
-        slotId = dayExerciseId,
+        dayExerciseId = dayExerciseId,
         exerciseId = exerciseId,
         setNumber = setNumber,
         weightKg = weightKg,
@@ -38,6 +38,6 @@ fun SessionWithSets.toDomainModel(): WorkoutSession {
         startTimestamp = session.startTimestamp,
         endTimestamp = session.endTimestamp,
         // Ordenamos por slot y luego por número de serie para una lectura lógica
-        sets = sets.map { it.toDomainModel() }.sortedWith(compareBy({ it.slotId }, { it.setNumber }))
+        sets = sets.map { it.toDomainModel() }.sortedWith(compareBy({ it.dayExerciseId }, { it.setNumber }))
     )
 }

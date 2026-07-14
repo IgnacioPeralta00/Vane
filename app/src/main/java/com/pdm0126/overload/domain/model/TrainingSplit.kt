@@ -14,14 +14,14 @@ enum class TrainingGoal(val label: String) {
     CUSTOM("Personalizado")
 }
 
-data class Blueprint(
+data class TrainingSplit(
     val id: String,
     val name: String,
     val description: String,
     val defaultDays: List<String>,
 
-    val minMicrocycleDays: Int,
-    val maxMicrocycleDays: Int,
+    val minSplitDays: Int,
+    val maxSplitDays: Int,
     val maxFrequencyPerMuscle: Int,
 
     val level: ExperienceLevel,
@@ -31,21 +31,21 @@ data class Blueprint(
     val pros: List<String> = emptyList(),
     val considerations: List<String> = emptyList()
 ) {
-    val formattedMicrocycle: String
-        get() = if (minMicrocycleDays == maxMicrocycleDays) "$minMicrocycleDays días"
-        else "De $minMicrocycleDays a $maxMicrocycleDays días"
+    val formattedSplit: String
+        get() = if (minSplitDays == maxSplitDays) "$minSplitDays días"
+        else "De $minSplitDays a $maxSplitDays días"
 }
 
-object BlueprintCatalog {
+object BlueprintSplitCatalog {
 
     val systems = listOf(
-        Blueprint(
+        TrainingSplit(
             id = "ppl",
             name = "Push / Pull / Legs",
             description = "Divide el cuerpo por patrones de movimiento: empujes (pecho, hombro, tríceps), tracciones (espalda, bíceps) y piernas. Es el estándar de oro actual para estética y fuerza.",
             defaultDays = listOf("Push", "Pull", "Legs"),
-            minMicrocycleDays = 3,
-            maxMicrocycleDays = 6,
+            minSplitDays = 3,
+            maxSplitDays = 6,
             maxFrequencyPerMuscle = 2,
             level = ExperienceLevel.INTERMEDIATE,
             goal = TrainingGoal.HYPERTROPHY,
@@ -61,13 +61,13 @@ object BlueprintCatalog {
             )
         ),
 
-        Blueprint(
+        TrainingSplit(
             id = "arnold",
             name = "Arnold Split",
             description = "La división legendaria de la era dorada. Agrupa músculos antagonistas (pecho y espalda juntos) para un bombeo masivo, dejando los brazos y hombros para su propio día.",
             defaultDays = listOf("Pecho & Espalda", "Hombros & Brazos", "Piernas"),
-            minMicrocycleDays = 3,
-            maxMicrocycleDays = 6,
+            minSplitDays = 3,
+            maxSplitDays = 6,
             maxFrequencyPerMuscle = 2,
             level = ExperienceLevel.ADVANCED,
             goal = TrainingGoal.HYPERTROPHY,
@@ -82,13 +82,13 @@ object BlueprintCatalog {
             )
         ),
 
-        Blueprint(
+        TrainingSplit(
             id = "upper_lower",
             name = "Torso / Pierna",
             description = "Alterna el cuerpo en dos mitades. Es matemáticamente una de las rutinas más eficientes para el atleta natural que busca ganar fuerza e hipertrofia.",
             defaultDays = listOf("Torso Fuerza", "Pierna Fuerza", "Torso Hipertrofia", "Pierna Hipertrofia"),
-            minMicrocycleDays = 2,
-            maxMicrocycleDays = 4,
+            minSplitDays = 2,
+            maxSplitDays = 4,
             maxFrequencyPerMuscle = 2,
             level = ExperienceLevel.INTERMEDIATE,
             goal = TrainingGoal.STRENGTH,
@@ -104,13 +104,13 @@ object BlueprintCatalog {
             )
         ),
 
-        Blueprint(
+        TrainingSplit(
             id = "full_body",
             name = "Full Body",
             description = "Entrena el cuerpo completo en cada sesión utilizando principalmente ejercicios multiarticulares (sentadillas, dominadas, press).",
             defaultDays = listOf("Full Body A", "Full Body B", "Full Body C"),
-            minMicrocycleDays = 2,
-            maxMicrocycleDays = 3,
+            minSplitDays = 2,
+            maxSplitDays = 3,
             maxFrequencyPerMuscle = 3,
             level = ExperienceLevel.BEGINNER,
             goal = TrainingGoal.CONDITIONING,
@@ -126,13 +126,13 @@ object BlueprintCatalog {
             )
         ),
 
-        Blueprint(
+        TrainingSplit(
             id = "heavy_duty",
             name = "Heavy Duty (HIT)",
             description = "Sistema de alta intensidad llevado a la fama por Mike Mentzer. Volumen mínimo y descansos prolongados, llevando una única serie de trabajo al fallo absoluto y más allá.",
             defaultDays = listOf("Pecho & Espalda", "Piernas & Abs", "Hombros & Brazos"),
-            minMicrocycleDays = 3, // Se suele entrenar 1 día sí, 1 o 2 no.
-            maxMicrocycleDays = 4,
+            minSplitDays = 3, // Se suele entrenar 1 día sí, 1 o 2 no.
+            maxSplitDays = 4,
             maxFrequencyPerMuscle = 1,
             level = ExperienceLevel.ADVANCED,
             goal = TrainingGoal.HYPERTROPHY,
@@ -149,13 +149,13 @@ object BlueprintCatalog {
             )
         ),
 
-        Blueprint(
+        TrainingSplit(
             id = "blank",
             name = "Lienzo en Blanco",
             description = "Construye tu propio microciclo desde cero, definiendo tus propios días y agrupaciones.",
             defaultDays = emptyList(),
-            minMicrocycleDays = 1,
-            maxMicrocycleDays = 9,
+            minSplitDays = 1,
+            maxSplitDays = 9,
             maxFrequencyPerMuscle = 0,
             level = ExperienceLevel.ANY,
             goal = TrainingGoal.CUSTOM,

@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.overload.OverloadApplication
-import com.pdm0126.overload.domain.model.RoutineMicrocycle
+import com.pdm0126.overload.domain.model.Routine
 import com.pdm0126.overload.domain.repository.RoutineRepository
 import com.pdm0126.overload.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 data class RoutineEditorUiState(
     val isLoading: Boolean = true,
-    val microcycle: RoutineMicrocycle? = null,
+    val microcycle: Routine? = null,
     val isWorkoutSessionActive: Boolean = false
 )
 
@@ -30,7 +30,7 @@ class RoutineEditorViewModel(
     init {
         viewModelScope.launch {
             combine(
-                routineRepository.getMicrocycleById(microcycleId),
+                routineRepository.getRoutineById(microcycleId),
                 workoutRepository.getActiveSession()
             ) { microcycle, activeSession ->
                 RoutineEditorUiState(
@@ -47,19 +47,19 @@ class RoutineEditorViewModel(
     fun renameRoutine(newName: String) {
         if (newName.isBlank()) return
         viewModelScope.launch {
-            routineRepository.updateMicrocycleName(microcycleId, newName.trim())
+            routineRepository.updateRoutineName(microcycleId, newName.trim())
         }
     }
 
     fun setActive() {
         viewModelScope.launch {
-            routineRepository.updateActiveMicrocycle(microcycleId)
+            routineRepository.updateActiveRoutine(microcycleId)
         }
     }
 
     fun deleteRoutine() {
         viewModelScope.launch {
-            routineRepository.deleteMicrocycle(microcycleId)
+            routineRepository.deleteRoutine(microcycleId)
         }
     }
 
@@ -69,8 +69,8 @@ class RoutineEditorViewModel(
 
         viewModelScope.launch {
             val nextOrder = (currentMicrocycle.days.maxOfOrNull { it.order } ?: 0) + 1
-            routineRepository.addDayToMicrocycle(
-                microcycleId = microcycleId,
+            routineRepository.addDay(
+                routineId = microcycleId,
                 order = nextOrder,
                 focus = "Día $nextOrder"
             )

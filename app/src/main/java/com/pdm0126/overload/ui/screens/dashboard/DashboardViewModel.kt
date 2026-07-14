@@ -23,7 +23,7 @@ class DashboardViewModel(
     init {
         viewModelScope.launch {
             combine(
-                routineRepository.getActiveMicrocycle(),
+                routineRepository.getActiveRoutine(),
                 workoutRepository.getActiveSession()
             ) { microcycle, activeSession ->
                 DashboardUiState(

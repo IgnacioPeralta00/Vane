@@ -6,7 +6,7 @@ import com.pdm0126.overload.data.local.entity.RoutineEntity
 import com.pdm0126.overload.data.local.entity.DayExerciseEntity
 import com.pdm0126.overload.data.mapper.toDomainModel
 import com.pdm0126.overload.domain.model.RoutineDay
-import com.pdm0126.overload.domain.model.RoutineMicrocycle
+import com.pdm0126.overload.domain.model.Routine
 import com.pdm0126.overload.domain.repository.RoutineRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,36 +15,36 @@ class RoutineRepositoryImp(
     private val routineDao: RoutineDao
 ) : RoutineRepository {
 
-    override fun getActiveMicrocycle(): Flow<RoutineMicrocycle?> {
+    override fun getActiveRoutine(): Flow<Routine?> {
         return routineDao.getActiveRoutine().map { relation ->
             relation?.toDomainModel()
         }
     }
 
-    override fun getAllMicrocycles(): Flow<List<RoutineMicrocycle>> {
+    override fun getAllRoutines(): Flow<List<Routine>> {
         return routineDao.getAllRoutines().map { list ->
             list.map { it.toDomainModel() }
         }
     }
 
-    override fun getMicrocycleById(microcycleId: Long): Flow<RoutineMicrocycle?> {
-        return routineDao.getRoutineById(microcycleId).map { it?.toDomainModel() }
+    override fun getRoutineById(routineId: Long): Flow<Routine?> {
+        return routineDao.getRoutineById(routineId).map { it?.toDomainModel() }
     }
 
     override fun getRoutineDay(dayId: Long?): Flow<RoutineDay?> {
         return routineDao.getDayWithExercises(dayId).map { it?.toDomainModel() }
     }
 
-    override suspend fun updateSlotTargetSets(slotId: Long, targetSets: Int) {
-        routineDao.updateTargetSets(slotId, targetSets)
+    override suspend fun updateTargetSets(dayExerciseId: Long, targetSets: Int) {
+        routineDao.updateTargetSets(dayExerciseId, targetSets)
     }
 
-    override suspend fun updateSlotTargetReps(slotId: Long, targetReps: Int?) {
-        routineDao.updateTargetReps(slotId, targetReps)
+    override suspend fun updateTargetReps(dayExerciseId: Long, targetReps: Int?) {
+        routineDao.updateTargetReps(dayExerciseId, targetReps)
     }
 
-    override suspend fun deleteMicrocycle(microcycleId: Long) {
-        routineDao.deleteMicrocycle(microcycleId)
+    override suspend fun deleteRoutine(routineId: Long) {
+        routineDao.deleteMicrocycle(routineId)
     }
 
     override suspend fun deleteDay(dayId: Long) {
@@ -53,43 +53,43 @@ class RoutineRepositoryImp(
     override suspend fun updateDayFocus(dayId: Long, newFocus: String) {
         routineDao.updateDayFocus(dayId, newFocus)
     }
-    override suspend fun updateMicrocycleName(microcycleId: Long, newName: String) {
-        routineDao.updateRoutineName(microcycleId, newName)
+    override suspend fun updateRoutineName(routineId: Long, newName: String) {
+        routineDao.updateRoutineName(routineId, newName)
     }
 
-    override suspend fun createMicrocycle(name: String, blueprintType: String, isActive: Boolean): Long {
-        val newMicrocycle = RoutineEntity(
+    override suspend fun createRoutine(name: String, trainingSplit: String, isActive: Boolean): Long {
+        val newRoutine = RoutineEntity(
             name = name,
-            splitType = blueprintType,
+            splitType = trainingSplit,
             isActive = isActive
         )
-        return routineDao.insertRoutine(newMicrocycle) // Retorna el id generado
+        return routineDao.insertRoutine(newRoutine)
     }
 
-    override suspend fun addDayToMicrocycle(microcycleId: Long, order: Int, focus: String): Long {
+    override suspend fun addDay(routineId: Long, order: Int, focus: String): Long {
         val newDay = RoutineDayEntity(
-            routineId = microcycleId,
+            routineId = routineId,
             order = order,
             focus = focus
         )
-        return routineDao.insertDay(newDay) // Retorna el id del día
+        return routineDao.insertDay(newDay)
     }
 
-    override suspend fun addExerciseSlot(dayId: Long, exerciseId: String, order: Int, targetSets: Int, targetReps: Int?): Long {
-        val newSlot = DayExerciseEntity(
+    override suspend fun addExercise(dayId: Long, exerciseId: String, order: Int, targetSets: Int, targetReps: Int?): Long {
+        val newDayExercise = DayExerciseEntity(
             dayId = dayId,
             exerciseId = exerciseId,
             order = order,
             targetSets = targetSets,
             targetReps = targetReps
         )
-        return routineDao.insertExercise(newSlot) // Retorna el id del slot
+        return routineDao.insertExercise(newDayExercise)
     }
 
-    override suspend fun removeExerciseSlot(slotId: Long?) {
-        routineDao.deleteExercise(slotId)
+    override suspend fun removeExercise(exerciseId: Long?) {
+        routineDao.deleteExercise(exerciseId)
     }
-    override suspend fun updateActiveMicrocycle(microcycleId: Long) {
-        routineDao.updateActiveRoutine(microcycleId)
+    override suspend fun updateActiveRoutine(routineId: Long) {
+        routineDao.updateActiveRoutine(routineId)
     }
 }

@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -24,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -136,7 +133,7 @@ fun DayEditorScreen(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(state.day!!.slots, key = { _, slot -> slot.slotId }) { index, slot ->
+                    itemsIndexed(state.day!!.slots, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
                         var expandedSetsDropdown by remember { mutableStateOf(false) }
                         var expandedRepsDropdown by remember { mutableStateOf(false) }
 
@@ -178,7 +175,7 @@ fun DayEditorScreen(
 
 
                                 IconButton(
-                                    onClick = { showDeleteExerciseDialog = true ; slotToDeleteId = slot.slotId },
+                                    onClick = { showDeleteExerciseDialog = true ; slotToDeleteId = slot.dayExerciseId },
                                     modifier = Modifier
                                         .padding(top = 16.dp, end = 16.dp)
                                         .size(32.dp)
@@ -232,7 +229,7 @@ fun DayEditorScreen(
                                             DropdownMenuItem(
                                                 text = { Text("$setAmount Series") },
                                                 onClick = {
-                                                    viewModel.updateTargetSets(slot.slotId, setAmount)
+                                                    viewModel.updateTargetSets(slot.dayExerciseId, setAmount)
                                                     expandedSetsDropdown = false
                                                 }
                                             )
@@ -272,7 +269,7 @@ fun DayEditorScreen(
                                         DropdownMenuItem(
                                             text = { Text("Libres") },
                                             onClick = {
-                                                viewModel.updateTargetReps(slot.slotId, null)
+                                                viewModel.updateTargetReps(slot.dayExerciseId, null)
                                                 expandedRepsDropdown = false
                                             }
                                         )
@@ -280,7 +277,7 @@ fun DayEditorScreen(
                                             DropdownMenuItem(
                                                 text = { Text("$repAmount Reps") },
                                                 onClick = {
-                                                    viewModel.updateTargetReps(slot.slotId, repAmount)
+                                                    viewModel.updateTargetReps(slot.dayExerciseId, repAmount)
                                                     expandedRepsDropdown = false
                                                 }
                                             )

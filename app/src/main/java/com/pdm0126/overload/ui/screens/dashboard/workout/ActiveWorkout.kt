@@ -19,7 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.overload.domain.model.RoutineSlot
+import com.pdm0126.overload.domain.model.DayExercise
 import com.pdm0126.overload.domain.model.WorkoutSet
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
@@ -110,9 +110,9 @@ fun ActiveWorkoutScreen(
                     contentPadding = PaddingValues(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(activeDay.slots, key = { _, slot -> slot.slotId }) { index, slot ->
+                    itemsIndexed(activeDay.slots, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
 
-                        val slotSets = sessionSets.filter { it.slotId == slot.slotId }
+                        val slotSets = sessionSets.filter { it.dayExerciseId == slot.dayExerciseId }
                         val historicalSets = lastSetsMap[slot.exercise.id] ?: emptyList()
 
                         ActiveSlotItem(
@@ -185,7 +185,7 @@ fun ActiveWorkoutScreen(
 @Composable
 fun ActiveSlotItem(
     index: Int,
-    slot: RoutineSlot,
+    slot: DayExercise,
     loggedSets: List<WorkoutSet>,
     lastSets: List<WorkoutSet>,
     onLogSet: (Long, String, Int, Float, Int, Int?, Boolean) -> Unit,
@@ -413,7 +413,7 @@ fun ActiveSlotItem(
                                 if (weight != null) {
                                     val finalRir = if (isRirEnabled) rirInput else null
                                     onLogSet(
-                                        slot.slotId,
+                                        slot.dayExerciseId,
                                         slot.exercise.id,
                                         nextSetNumber,
                                         weight,

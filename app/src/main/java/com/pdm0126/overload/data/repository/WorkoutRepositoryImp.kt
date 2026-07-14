@@ -36,8 +36,8 @@ class WorkoutRepositoryImp(
         }
     }
 
-    override fun getSetsBySlotAndSession(slotId: Long, sessionId: Long): Flow<List<WorkoutSet>> {
-        return workoutDao.getSetsByExercise(slotId, sessionId).map { entities ->
+    override fun getSetsByExercise(dayExerciseId: Long, sessionId: Long): Flow<List<WorkoutSet>> {
+        return workoutDao.getSetsByExercise(dayExerciseId, sessionId).map { entities ->
             entities.map { it.toDomainModel() }
         }
     }
@@ -70,7 +70,7 @@ class WorkoutRepositoryImp(
 
     override suspend fun logSet(
         sessionId: Long,
-        slotId: Long?,
+        dayExerciseId: Long?,
         exerciseId: String,
         setNumber: Int,
         weightKg: Float,
@@ -81,7 +81,7 @@ class WorkoutRepositoryImp(
         val factor = computeRirFactor(rir, isRirEnabled)
         val newSet = WorkoutSetEntity(
             sessionId = sessionId,
-            dayExerciseId = slotId,
+            dayExerciseId = dayExerciseId,
             exerciseId = exerciseId,
             setNumber = setNumber,
             weightKg = weightKg,

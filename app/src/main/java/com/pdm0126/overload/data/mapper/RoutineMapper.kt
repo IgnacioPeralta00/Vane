@@ -4,12 +4,12 @@ import com.pdm0126.overload.data.local.relation.DayWithExercises
 import com.pdm0126.overload.data.local.relation.RoutineWithDays
 import com.pdm0126.overload.data.local.relation.DayExerciseWithExercise
 import com.pdm0126.overload.domain.model.RoutineDay
-import com.pdm0126.overload.domain.model.RoutineMicrocycle
-import com.pdm0126.overload.domain.model.RoutineSlot
+import com.pdm0126.overload.domain.model.Routine
+import com.pdm0126.overload.domain.model.DayExercise
 
-fun DayExerciseWithExercise.toDomainModel(): RoutineSlot {
-    return RoutineSlot(
-        slotId = dayExercise.dayExerciseId,
+fun DayExerciseWithExercise.toDomainModel(): DayExercise {
+    return DayExercise(
+        dayExerciseId = dayExercise.dayExerciseId,
         order = dayExercise.order,
         targetSets = dayExercise.targetSets,
         targetReps = dayExercise.targetReps,
@@ -26,11 +26,11 @@ fun DayWithExercises.toDomainModel(): RoutineDay {
     )
 }
 
-fun RoutineWithDays.toDomainModel(): RoutineMicrocycle {
-    return RoutineMicrocycle(
-        microcycleId = microcycle.routineId,
+fun RoutineWithDays.toDomainModel(): Routine {
+    return Routine(
+        routineId = microcycle.routineId,
         name = microcycle.name,
-        blueprintType = microcycle.splitType,
+        splitType = microcycle.splitType,
         isActive = microcycle.isActive,
         // Ordenamos los días cronológicamente
         days = days.map { it.toDomainModel() }.sortedBy { it.order }

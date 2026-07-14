@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.overload.OverloadApplication
 import com.pdm0126.overload.domain.model.RoutineDay
 import com.pdm0126.overload.domain.repository.RoutineRepository
-import com.pdm0126.overload.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -38,7 +37,7 @@ class DayEditorViewModel(
             val currentDay = routineRepository.getRoutineDay(dayId).firstOrNull()
             val nextOrder = (currentDay?.slots?.maxOfOrNull { it.order } ?: 0) + 1
 
-            routineRepository.addExerciseSlot(
+            routineRepository.addExercise(
                 dayId = dayId,
                 exerciseId = exerciseId,
                 order = nextOrder,
@@ -51,20 +50,20 @@ class DayEditorViewModel(
     fun updateTargetSets(slotId: Long, newSets: Int) {
         if (newSets in 1..10) {
             viewModelScope.launch {
-                routineRepository.updateSlotTargetSets(slotId, newSets)
+                routineRepository.updateTargetSets(slotId, newSets)
             }
         }
     }
     fun updateTargetReps(slotId: Long, newReps: Int?) {
         if (newReps == null || newReps in 1..20) {
             viewModelScope.launch {
-                routineRepository.updateSlotTargetReps(slotId, newReps)
+                routineRepository.updateTargetReps(slotId, newReps)
             }
         }
     }
 
     fun removeSlot(slotId: Long?) {
-        viewModelScope.launch { routineRepository.removeExerciseSlot(slotId) }
+        viewModelScope.launch { routineRepository.removeExercise(slotId) }
     }
 
     fun updateDayName(newName: String) {
