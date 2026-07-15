@@ -41,7 +41,6 @@ fun RoutineEditorScreen(
 
     if (routine == null) return
 
-    var showTopBarMenu by rememberSaveable { mutableStateOf(false) }
     var menuDayId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showRenameDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteRoutineDialog by rememberSaveable { mutableStateOf(false) }
@@ -56,63 +55,34 @@ fun RoutineEditorScreen(
         showBackButton = true,
         onBackClick = onBackClick,
         actions = {
-            Box {
-                IconButton(onClick = { showTopBarMenu = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Opciones",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                DropdownMenu(
-                    expanded = showTopBarMenu,
-                    onDismissRequest = { showTopBarMenu = false }
+            if (!routine.isActive && !isWorkoutSessionActive) {
+                IconButton(
+                    onClick = { showActivateRoutineDialog = true }
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Renombrar Rutina", color = MaterialTheme.colorScheme.onSurface) },
-                        onClick = {
-                            showTopBarMenu = false
-                            showRenameDialog = true
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.DriveFileRenameOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    )
-                    if (!routine.isActive && !isWorkoutSessionActive) {
-                        DropdownMenuItem(
-                            text = { Text("Activar Rutina", color = MaterialTheme.colorScheme.onSurface) },
-                            onClick = {
-                                showTopBarMenu = false
-                                showActivateRoutineDialog = true
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.StarOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary
-                                )
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("Eliminar Rutina", color = MaterialTheme.colorScheme.onSurface) },
-                        onClick = {
-                            showTopBarMenu = false
-                            showDeleteRoutineDialog = true
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
+                    Icon(
+                        imageVector = Icons.Default.StarOutline,
+                        contentDescription = "Activar Rutina",
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
+            }
+            IconButton(
+                onClick = { showRenameDialog = true }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DriveFileRenameOutline,
+                    contentDescription = "Renombrar Rutina",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            IconButton(
+                onClick = { showDeleteRoutineDialog = true }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = "Eliminar Rutina",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         },
         floatingActionButton = {

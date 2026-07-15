@@ -38,7 +38,6 @@ fun ActiveWorkoutScreen(
     val lastSetsMap = uiState.lastSets
 
     var showEndWorkoutDialog by rememberSaveable { mutableStateOf(false) }
-    var showMenu by rememberSaveable { mutableStateOf(false) }
     var showCancelWorkoutDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(isWorkoutFinished) {
@@ -53,47 +52,23 @@ fun ActiveWorkoutScreen(
         showBackButton = false,
         actions = {
             if (activeSession != null) {
-                Box {
-                    IconButton(onClick = { showMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Opciones",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Finalizar Entrenamiento", color = MaterialTheme.colorScheme.onSurface) },
-                            onClick = {
-                                showMenu = false
-                                showEndWorkoutDialog = true
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.DoneAll,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Cancelar Entrenamiento", color = MaterialTheme.colorScheme.onSurface) },
-                            onClick = {
-                                showMenu = false
-                                showCancelWorkoutDialog = true
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        )
-                    }
+                IconButton(
+                    onClick = { showEndWorkoutDialog = true }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DoneAll,
+                        contentDescription = "Finalizar Entrenamiento",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(
+                    onClick = { showCancelWorkoutDialog = true }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Cancelar Entrenamiento",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }

@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,56 +52,30 @@ fun DayEditorScreen(
     var showRenameDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteExerciseDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDayDialog by rememberSaveable { mutableStateOf(false) }
-    var slotToDeleteId by rememberSaveable { mutableLongStateOf(0) }
-    var newDayName by rememberSaveable { mutableStateOf("") }
-    var showMenu by rememberSaveable { mutableStateOf(false) }
+    var exerciseToDeleteId by rememberSaveable { mutableLongStateOf(0) }
 
     OverloadScaffold(
         title = state.day?.focus ?: "Cargando...",
         showBackButton = true,
         onBackClick = onBackClick,
         actions = {
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Opciones",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Renombrar Día", color = MaterialTheme.colorScheme.onSurface) },
-                        onClick = {
-                            showMenu = false
-                            showRenameDialog = true
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.DriveFileRenameOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Eliminar Dia", color = MaterialTheme.colorScheme.onSurface) },
-                        onClick = {
-                            showMenu = false
-                            showDeleteDayDialog = true
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    )
-                }
+            IconButton(
+                onClick = { showRenameDialog = true }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DriveFileRenameOutline,
+                    contentDescription = "Renombrar Día",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            IconButton(
+                onClick = { showDeleteDayDialog = true }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = "Eliminar Día",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         },
         floatingActionButton = {
@@ -175,7 +148,7 @@ fun DayEditorScreen(
 
 
                                 IconButton(
-                                    onClick = { showDeleteExerciseDialog = true ; slotToDeleteId = slot.dayExerciseId },
+                                    onClick = { showDeleteExerciseDialog = true ; exerciseToDeleteId = slot.dayExerciseId },
                                     modifier = Modifier
                                         .padding(top = 16.dp, end = 16.dp)
                                         .size(32.dp)
@@ -225,7 +198,7 @@ fun DayEditorScreen(
                                         onDismissRequest = { expandedSetsDropdown = false },
                                         modifier = Modifier.heightIn(max = 250.dp)
                                     ) {
-                                        (1..10).forEach { setAmount -> // Aumentado a 10 según tu ViewModel
+                                        (1..10).forEach { setAmount ->
                                             DropdownMenuItem(
                                                 text = { Text("$setAmount Series") },
                                                 onClick = {
@@ -241,7 +214,6 @@ fun DayEditorScreen(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            /*.clip(shape = CircleShape)*/
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                             .clickable { expandedRepsDropdown = true }
                                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -316,7 +288,7 @@ fun DayEditorScreen(
                 dismissText = "Cancelar",
                 isDestructive = true,
                 icon = Icons.Default.DeleteOutline,
-                onConfirm = { viewModel.removeExercise(slotToDeleteId) ; showDeleteExerciseDialog = false },
+                onConfirm = { viewModel.removeExercise(exerciseToDeleteId) ; showDeleteExerciseDialog = false },
                 onDismiss = { showDeleteExerciseDialog = false }
             )
         }

@@ -156,7 +156,7 @@ fun RoutineItem(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Sistema Base: ${microcycle.splitType}\nDuración: ${microcycle.days.size} días",
+                    text = "Split Base: ${microcycle.splitType}\nDuración: ${microcycle.days.size} días",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -195,7 +195,7 @@ fun SplitBlueprintSelector(
     var trainingSplitToConfirm by rememberSaveable { mutableStateOf<TrainingSplit?>(null) }
 
     OverloadScaffold(
-        title = "Elige un Split de entrenamiento",
+        title = "Elige un Split",
         showBackButton = true,
         onBackClick = onBackClick
     ) { paddingValues ->

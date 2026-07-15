@@ -393,7 +393,7 @@ fun ExerciseCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onExerciseClick() }
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
@@ -535,7 +535,10 @@ fun ActiveFiltersRow(
 
 @Composable
 fun ItemDivider() {
-    Spacer(modifier = Modifier.height(4.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    Spacer(modifier = Modifier.height(4.dp))
+    /*Spacer(modifier = Modifier.height(4.dp))*/
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+    /*Spacer(modifier = Modifier.height(4.dp))*/
 }
