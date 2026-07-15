@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
+import com.pdm0126.overload.ui.components.OverloadInputBottomSheet
 import com.pdm0126.overload.ui.components.OverloadInputDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 
@@ -49,7 +50,7 @@ fun DayEditorScreen(
         }
     }
 
-    var showRenameDialog by rememberSaveable { mutableStateOf(false) }
+    var showRenameBottomSheet by rememberSaveable { mutableStateOf(false) }
     var showDeleteExerciseDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDayDialog by rememberSaveable { mutableStateOf(false) }
     var exerciseToDeleteId by rememberSaveable { mutableLongStateOf(0) }
@@ -60,7 +61,7 @@ fun DayEditorScreen(
         onBackClick = onBackClick,
         actions = {
             IconButton(
-                onClick = { showRenameDialog = true }
+                onClick = { showRenameBottomSheet = true }
             ) {
                 Icon(
                     imageVector = Icons.Default.DriveFileRenameOutline,
@@ -268,16 +269,26 @@ fun DayEditorScreen(
             }
         }
 
-        if (showRenameDialog) {
-            OverloadInputDialog(
+        if (showRenameBottomSheet) {
+            /*OverloadInputDialog(
                 title = "Renombrar Día",
                 initialValue = state.day?.focus ?: "",
                 label = "Nuevo nombre",
                 onConfirm = { newName ->
                     viewModel.updateDayName(newName)
-                    showRenameDialog = false
+                    showRenameBottomSheet = false
                 },
-                onDismiss = { showRenameDialog = false },
+                onDismiss = { showRenameBottomSheet = false },
+            )*/
+            OverloadInputBottomSheet(
+                title = "Renombrar Día",
+                initialValue = state.day?.focus ?: "",
+                label = "Nuevo nombre",
+                onConfirm = { newName ->
+                    viewModel.updateDayName(newName)
+                    showRenameBottomSheet = false
+                },
+                onDismiss = { showRenameBottomSheet = false },
             )
         }
         if (showDeleteExerciseDialog) {

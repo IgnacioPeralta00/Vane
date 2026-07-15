@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
+import com.pdm0126.overload.ui.components.OverloadInputBottomSheet
 import com.pdm0126.overload.ui.components.OverloadInputDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 
@@ -42,9 +43,9 @@ fun RoutineEditorScreen(
     if (routine == null) return
 
     var menuDayId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var showRenameDialog by rememberSaveable { mutableStateOf(false) }
-    var showDeleteRoutineDialog by rememberSaveable { mutableStateOf(false) }
-    var showActivateRoutineDialog by rememberSaveable { mutableStateOf(false) }
+    var showRenameBottomSheet by rememberSaveable { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showActivateDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDayDialog by rememberSaveable { mutableStateOf(false) }
     var dayToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var dayToDeleteName by rememberSaveable { mutableStateOf("") }
@@ -57,7 +58,7 @@ fun RoutineEditorScreen(
         actions = {
             if (!routine.isActive && !isWorkoutSessionActive) {
                 IconButton(
-                    onClick = { showActivateRoutineDialog = true }
+                    onClick = { showActivateDialog = true }
                 ) {
                     Icon(
                         imageVector = Icons.Default.StarOutline,
@@ -67,7 +68,7 @@ fun RoutineEditorScreen(
                 }
             }
             IconButton(
-                onClick = { showRenameDialog = true }
+                onClick = { showRenameBottomSheet = true }
             ) {
                 Icon(
                     imageVector = Icons.Default.DriveFileRenameOutline,
@@ -76,7 +77,7 @@ fun RoutineEditorScreen(
                 )
             }
             IconButton(
-                onClick = { showDeleteRoutineDialog = true }
+                onClick = { showDeleteDialog = true }
             ) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
@@ -241,21 +242,31 @@ fun RoutineEditorScreen(
                 }
             }
         }
-        if (showRenameDialog) {
+        if (showRenameBottomSheet) {
 
-            OverloadInputDialog(
+            /*OverloadInputDialog(
                 title = "Renombrar Rutina",
                 initialValue = routine.name,
                 label = "Nuevo nombre",
                 confirmText = "Guardar",
                 dismissText = "Cancelar",
                 onConfirm = { newName -> viewModel.renameRoutine(newName)
-                    showRenameDialog = false },
-                onDismiss = { showRenameDialog = false }
+                    showRenameBottomSheet = false },
+                onDismiss = { showRenameBottomSheet = false }
+            )*/
+            OverloadInputBottomSheet(
+                title = "Renombrar Rutina",
+                initialValue = routine.name,
+                label = "Nuevo nombre",
+                confirmText = "Guardar",
+                dismissText = "Cancelar",
+                onConfirm = { newName -> viewModel.renameRoutine(newName)
+                    showRenameBottomSheet = false },
+                onDismiss = { showRenameBottomSheet = false }
             )
         }
 
-        if (showDeleteRoutineDialog) {
+        if (showDeleteDialog) {
             OverloadConfirmDialog(
                 title = "Eliminar Rutina",
                 text = "Esta acción borrará todos sus días y ejercicios asignados. No se puede deshacer",
@@ -263,8 +274,8 @@ fun RoutineEditorScreen(
                 dismissText = "Cancelar",
                 isDestructive = true,
                 icon = Icons.Default.DeleteOutline,
-                onConfirm = { viewModel.deleteRoutine() ; showDeleteRoutineDialog = false },
-                onDismiss = { showDeleteRoutineDialog = false }
+                onConfirm = { viewModel.deleteRoutine() ; showDeleteDialog = false },
+                onDismiss = { showDeleteDialog = false }
             )
         }
 
@@ -280,15 +291,15 @@ fun RoutineEditorScreen(
                 onDismiss = { showDeleteDayDialog = false }
             )
         }
-        if (showActivateRoutineDialog) {
+        if (showActivateDialog) {
             OverloadConfirmDialog(
                 title = "Activar Rutina",
                 text = "¿Estás seguro de que deseas activar esta rutina? Solo puede haber una activa a la vez",
                 confirmText = "Activar",
                 dismissText = "Cancelar",
                 icon = Icons.Default.Star,
-                onConfirm = { viewModel.setActive() ; showActivateRoutineDialog = false },
-                onDismiss = { showActivateRoutineDialog = false }
+                onConfirm = { viewModel.setActive() ; showActivateDialog = false },
+                onDismiss = { showActivateDialog = false }
             )
         }
     }
