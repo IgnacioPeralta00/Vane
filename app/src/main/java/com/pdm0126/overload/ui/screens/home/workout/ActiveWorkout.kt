@@ -1,6 +1,5 @@
 package com.pdm0126.overload.ui.screens.home.workout
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,13 +31,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.domain.model.WorkoutSet
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
+import com.pdm0126.overload.ui.components.OverloadScaffold
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ActiveWorkoutScreen(
     viewModel: ActiveWorkoutViewModel = viewModel(factory = ActiveWorkoutViewModel.Factory),
-    onNavigateBack: () -> Unit
+    onBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isFinished by viewModel.isWorkoutFinished.collectAsStateWithLifecycle()
@@ -53,7 +53,7 @@ fun ActiveWorkoutScreen(
     LaunchedEffect(isFinished) {
         if (isFinished) {
             viewModel.resetNavigation()
-            onNavigateBack()
+            onBack()
         }
     }
 
@@ -62,7 +62,6 @@ fun ActiveWorkoutScreen(
     val pagerState = rememberPagerState(pageCount = { exercisesCount })
 
     // --- ESTADO ELEVADO PARA LA SERIE ACTIVA ---
-    // Estas variables controlan el input del ejercicio que se está viendo actualmente
     var weightInput by rememberSaveable { mutableStateOf("") }
     var repsInput by rememberSaveable { mutableStateOf("") }
     var rirInput by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -73,81 +72,183 @@ fun ActiveWorkoutScreen(
             val currentExercise = activeDay.dayExercises[pagerState.currentPage]
             val completedSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
 
-            // Si no hay input de peso, intentamos copiar el del último set registrado de este ejercicio
             if (weightInput.isEmpty() && completedSets.isNotEmpty()) {
                 weightInput = completedSets.last().weightKg.toString().removeSuffix(".0")
             }
         }
     }
 
-    Scaffold(
-        topBar = {
-            Column {
-                OverloadTopBar(
-                    title = activeDay?.focus ?: "Entrenamiento",
-                    onBackClick = { showCancelDialog = true },
-                    trailingContent = {
-                        // Placeholder del temporizador
-                        IconButton(onClick = { /* TODO: Mostrar Timer */ }) {
-                            Icon(Icons.Default.Timer, contentDescription = "Descanso", tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                )
+    // Usamos TU componente nativo OverloadScaffold
+    OverloadScaffold(
+        title = activeDay?.focus ?: "Entrenamiento",
+        showBackButton = true,
+        onBackClick = { showCancelDialog = true },
+        actions = {
+            // Placeholder del temporizador
+            IconButton(onClick = { /* TODO: Mostrar Timer */ }) {
+                Icon(Icons.Default.Timer, contentDescription = "Descanso", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    ) { paddingValues ->
 
-                // --- 2. EL CARRUSEL DE EJERCICIOS ---
-                if (activeDay != null && exercisesCount > 0) {
-                    ScrollableTabRow(
-                        selectedTabIndex = pagerState.currentPage,
-                        edgePadding = 16.dp,
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        divider = {},
-                        indicator = {}
-                    ) {
-                        activeDay.dayExercises.forEachIndexed { index, exercise ->
-                            val isSelected = pagerState.currentPage == index
-                            val setsDone = uiState.sessionSets.count { it.dayExerciseId == exercise.dayExerciseId }
+        // Columna principal que ocupará todo el espacio interno del Scaffold
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            // --- 1. EL CARRUSEL DE EJERCICIOS (Sección Superior) ---
+            if (activeDay != null && exercisesCount > 0) {
+                SecondaryScrollableTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    edgePadding = 16.dp,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    divider = {},
+                    indicator = {}
+                ) /*{ }
+                ScrollableTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    edgePadding = 16.dp,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    divider = {},
+                    indicator = {}
+                )*/ {
+                    activeDay.dayExercises.forEachIndexed { index, exercise ->
+                        val isSelected = pagerState.currentPage == index
+                        val setsDone = uiState.sessionSets.count { it.dayExerciseId == exercise.dayExerciseId }
 
-                            Tab(
-                                selected = isSelected,
-                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp, vertical = 8.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                        Tab(
+                            selected = isSelected,
+                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.FitnessCenter,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "${exercise.exercise.name} ($setsDone/${exercise.targetSets})",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.FitnessCenter,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "${exercise.exercise.name} ($setsDone/${exercise.targetSets})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             }
-        },
-        bottomBar = {
-            // --- 1. BARRA INFERIOR FIJA ---
+
+            // --- 2. ZONA CENTRAL: EL PAGER (Se estira para empujar la barra al fondo) ---
+            if (uiState.isLoading) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (activeDay != null && exercisesCount > 0) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.weight(1f) // Esto hace que el Pager ocupe todo el espacio sobrante
+                ) { page ->
+                    val currentExercise = activeDay.dayExercises[page]
+                    val exerciseSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
+                    val nextSetNumber = exerciseSets.size + 1
+
+                    val lastSets = uiState.lastSets[currentExercise.exercise.id] ?: emptyList()
+                    val refSet = lastSets.find { it.setNumber == nextSetNumber } ?: lastSets.lastOrNull()
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        // HISTORIAL A SUPERAR
+                        if (refSet != null) {
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    val rirText = if (refSet.isRirEnabled && refSet.rir != null) "RIR ${refSet.rir}" else ""
+                                    Text(
+                                        text = "Objetivo a superar: ${refSet.weightKg}kg × ${refSet.reps} reps · $rirText",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
+                        // CABECERAS DE LA TABLA
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                /*Text("SET", modifier = Modifier.weight(0.15f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)*/
+                                Text("PESO", modifier = Modifier.weight(0.35f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("REPS", modifier = Modifier.weight(0.35f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("RIR", modifier = Modifier.weight(0.30f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+
+                        // SERIES COMPLETADAS
+                        itemsIndexed(exerciseSets) { index, set ->
+                            CompletedSetRow(
+                                set = set,
+                                onDelete = {
+                                    setToDelete = set.setId
+                                    showDeleteDialog = true
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+
+                        // LA SERIE ACTIVA (INPUTS)
+                        item {
+                            ActiveInputSetRow(
+                                setNumber = nextSetNumber,
+                                weight = weightInput,
+                                reps = repsInput,
+                                rir = rirInput,
+                                onWeightChange = { weightInput = it },
+                                onRepsChange = { repsInput = it },
+                                onRirChange = { rirInput = it }
+                            )
+                        }
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
+            // --- 3. BARRA INFERIOR DE ACCIONES FIJA AL FONDO ---
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp
+                shadowElevation = 8.dp, // Esto dibuja una sombra superior, dando la ilusión nativa de BottomBar
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .navigationBarsPadding() // Respeta los botones táctiles de Android
+                        .imePadding() // CRÍTICO: Si el teclado se abre, eleva este botón en lugar de ocultarlo
+                ) {
                     val isValid = weightInput.isNotBlank() && weightInput.toFloatOrNull() != null &&
                             repsInput.isNotBlank() && repsInput.toIntOrNull() != null
 
@@ -165,10 +266,9 @@ fun ActiveWorkoutScreen(
                                     weightKg = weightInput.toFloat(),
                                     reps = repsInput.toInt(),
                                     rir = rirInput,
-                                    isRirEnabled = true // Asumimos true por defecto en este diseño
+                                    isRirEnabled = true
                                 )
 
-                                // Avance Automático: Limpiamos reps y rir, pero conservamos el peso
                                 repsInput = ""
                                 rirInput = null
                                 focusManager.clearFocus()
@@ -183,101 +283,12 @@ fun ActiveWorkoutScreen(
                         Text("Completar Serie", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    // Botón secundario para finalizar
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(
                         onClick = { viewModel.endWorkout() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Finalizar Entrenamiento", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-    ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (activeDay != null && exercisesCount > 0) {
-            // --- ZONA CENTRAL: EL PAGER ---
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) { page ->
-                val currentExercise = activeDay.dayExercises[page]
-                val exerciseSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
-                val nextSetNumber = exerciseSets.size + 1
-
-                val lastSets = uiState.lastSets[currentExercise.exercise.id] ?: emptyList()
-                val refSet = lastSets.find { it.setNumber == nextSetNumber } ?: lastSets.lastOrNull()
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    // HISTORIAL A SUPERAR
-                    if (refSet != null) {
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                val rirText = if (refSet.isRirEnabled && refSet.rir != null) "RIR ${refSet.rir}" else ""
-                                Text(
-                                    // REGLA ESTRICTA: Se mantiene el texto acordado
-                                    text = "Objetivo a superar: ${refSet.weightKg}kg × ${refSet.reps} reps · $rirText",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-                    }
-
-                    // CABECERAS DE LA TABLA
-                    item {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                            Text("SET", modifier = Modifier.weight(0.15f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("PESO", modifier = Modifier.weight(0.35f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("REPS", modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("RIR", modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    // SERIES COMPLETADAS
-                    itemsIndexed(exerciseSets) { index, set ->
-                        CompletedSetRow(
-                            set = set,
-                            onDelete = {
-                                setToDelete = set.setId
-                                showDeleteDialog = true
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    // LA SERIE ACTIVA (INPUTS)
-                    item {
-                        ActiveInputSetRow(
-                            setNumber = nextSetNumber,
-                            weight = weightInput,
-                            reps = repsInput,
-                            rir = rirInput,
-                            onWeightChange = { weightInput = it },
-                            onRepsChange = { repsInput = it },
-                            onRirChange = { rirInput = it }
-                        )
                     }
                 }
             }
@@ -320,6 +331,8 @@ fun ActiveWorkoutScreen(
     }
 }
 
+// ... (Las funciones CompletedSetRow, ActiveInputSetRow y SmallAdjustButton se mantienen EXACTAMENTE IGUAL)
+
 // --- COMPONENTES VISUALES ---
 
 @Composable
@@ -332,15 +345,15 @@ fun CompletedSetRow(set: WorkoutSet, onDelete: () -> Unit) {
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        /*Box(
             modifier = Modifier.weight(0.15f).aspectRatio(1f).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text("${set.setNumber}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
-        }
+        }*/
         Text("${set.weightKg} kg", modifier = Modifier.weight(0.35f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-        Text("${set.reps}", modifier = Modifier.weight(0.25f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-        Text(if (set.isRirEnabled && set.rir != null) "${set.rir}" else "-", modifier = Modifier.weight(0.15f), textAlign = TextAlign.Center)
+        Text("${set.reps}", modifier = Modifier.weight(0.35f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+        Text(if (set.isRirEnabled && set.rir != null) "${set.rir}" else "-", modifier = Modifier.weight(0.20f), textAlign = TextAlign.Center)
 
         IconButton(onClick = onDelete, modifier = Modifier.weight(0.1f)) {
             Icon(Icons.Default.Close, contentDescription = "Borrar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -367,12 +380,12 @@ fun ActiveInputSetRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Indicador de Set Activo
-        Box(
+        /*Box(
             modifier = Modifier.weight(0.15f).aspectRatio(1f).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text("$setNumber", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-        }
+        }*/
 
         // BLOQUE PESO: [-5] [Input] [+5]
         Row(modifier = Modifier.weight(0.35f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -409,7 +422,7 @@ fun ActiveInputSetRow(
                 onValueChange = onRepsChange,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                modifier = Modifier.width(50.dp).padding(horizontal = 4.dp),
+                modifier = Modifier.width(60.dp).padding(horizontal = 4.dp),
                 textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -423,7 +436,7 @@ fun ActiveInputSetRow(
         }
 
         // BLOQUE RIR: Mini Segmented (0, 1, 2, 3)
-        Box(modifier = Modifier.weight(0.15f), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.weight(0.30f), contentAlignment = Alignment.Center) {
             Text(
                 text = rir?.toString() ?: "-",
                 fontWeight = FontWeight.Bold,
