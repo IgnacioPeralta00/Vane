@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
 import com.pdm0126.overload.ui.components.OverloadInputBottomSheet
-import com.pdm0126.overload.ui.components.OverloadInputDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 
 @Composable
@@ -80,7 +79,7 @@ fun DayEditorScreen(
             }
         },
         floatingActionButton = {
-            if (state.day != null && state.day!!.slots.size < 12) {
+            if (state.day != null && state.day!!.dayExercises.size < 12) {
                 FloatingActionButton(
                     onClick = onNavigateToLibrarySelection,
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -95,7 +94,7 @@ fun DayEditorScreen(
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.day?.slots.isNullOrEmpty()) {
+            } else if (state.day?.dayExercises.isNullOrEmpty()) {
                 Text(
                     text = "Agrega tu primer ejercicio.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,7 +106,7 @@ fun DayEditorScreen(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(state.day!!.slots, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
+                    itemsIndexed(state.day!!.dayExercises, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
                         var expandedSetsDropdown by remember { mutableStateOf(false) }
                         var expandedRepsDropdown by remember { mutableStateOf(false) }
 

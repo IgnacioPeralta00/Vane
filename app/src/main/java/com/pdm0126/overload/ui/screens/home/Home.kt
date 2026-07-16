@@ -124,7 +124,7 @@ fun HomeScreen(
                                                         )
                                                     }
                                                 }
-                                                day.slots.isEmpty() -> {
+                                                day.dayExercises.isEmpty() -> {
                                                     coroutineScope.launch {
                                                         snackbarHostState.currentSnackbarData?.dismiss()
                                                         snackbarHostState.showSnackbar(
@@ -165,7 +165,7 @@ fun HomeScreen(
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "${day.slots.size} ejercicios programados",
+                                            text = "${day.dayExercises.size} ejercicios programados",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

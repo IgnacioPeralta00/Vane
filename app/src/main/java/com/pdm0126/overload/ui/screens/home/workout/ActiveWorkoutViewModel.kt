@@ -36,7 +36,7 @@ class ActiveWorkoutViewModel(
                             workoutRepository.getSetsForSession(session.sessionId)
                         ) { day, sets ->
                             val historicalSets = mutableMapOf<String, List<WorkoutSet>>()
-                            day?.slots?.forEach { slot ->
+                            day?.dayExercises?.forEach { slot ->
                                 historicalSets[slot.exercise.id] = workoutRepository.getLastSetsForExercise(
                                     exerciseId = slot.exercise.id
                                 )

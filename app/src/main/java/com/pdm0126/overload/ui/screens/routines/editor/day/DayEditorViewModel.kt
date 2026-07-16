@@ -35,7 +35,7 @@ class DayEditorViewModel(
     fun addExerciseToSlot(exerciseId: String) {
         viewModelScope.launch {
             val currentDay = routineRepository.getRoutineDay(dayId).firstOrNull()
-            val nextOrder = (currentDay?.slots?.maxOfOrNull { it.order } ?: 0) + 1
+            val nextOrder = (currentDay?.dayExercises?.maxOfOrNull { it.order } ?: 0) + 1
 
             routineRepository.addExercise(
                 dayId = dayId,

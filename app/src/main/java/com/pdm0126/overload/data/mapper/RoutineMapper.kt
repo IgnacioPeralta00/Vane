@@ -22,7 +22,7 @@ fun DayWithExercises.toDomainModel(): RoutineDay {
         dayId = day.dayId,
         order = day.order,
         focus = day.focus,
-        slots = slots.map { it.toDomainModel() }.sortedBy { it.order }
+        dayExercises = slots.map { it.toDomainModel() }.sortedBy { it.order }
     )
 }
 

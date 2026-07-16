@@ -85,7 +85,7 @@ fun ActiveWorkoutScreen(
                     contentPadding = PaddingValues(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(activeDay.slots, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
+                    itemsIndexed(activeDay.dayExercises, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
 
                         val slotSets = sessionSets.filter { it.dayExerciseId == slot.dayExerciseId }
                         val historicalSets = lastSetsMap[slot.exercise.id] ?: emptyList()
