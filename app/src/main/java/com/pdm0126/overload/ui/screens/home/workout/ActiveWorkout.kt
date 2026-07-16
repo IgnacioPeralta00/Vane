@@ -3,6 +3,7 @@ package com.pdm0126.overload.ui.screens.home.workout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.overload.domain.model.DayExercise
@@ -416,4 +419,114 @@ fun ExerciseLogCard(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
+}
+
+@Composable
+fun WorkoutInputSection(
+    setNumber: Int,
+    historicalReference: WorkoutSet?, // La referencia de la última vez
+    onSaveSet: (weight: Float, reps: Int, rir: Int?) -> Unit
+) {
+    // Estados locales para la serie actual
+    var weightInput by remember { mutableStateOf("") }
+    var selectedReps by remember { mutableIntStateOf(10) } // Valor por defecto común
+    var selectedRir by remember { mutableStateOf<Int?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+    ) {
+        // 1. EL OBJETIVO HISTÓRICO (Regla estricta)
+        if (historicalReference != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.History, contentDescription = "Historial", tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                val rirText = if (historicalReference.isRirEnabled && historicalReference.rir != null) " @ RIR ${historicalReference.rir}" else ""
+                Text(
+                    text = "Última vez (Serie $setNumber): ${historicalReference.weightKg}kg × ${historicalReference.reps}$rirText",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // 2. PESO (Input directo)
+        Text("PESO (KG)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = weightInput,
+            onValueChange = { weightInput = it },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+            shape = RoundedCornerShape(12.dp)
+        )
+
+        // 3. REPS (Selector rápido horizontal)
+        Text("REPETICIONES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(30) { index -> // Genera botones del 1 al 30
+                val repValue = index + 1
+                FilterChip(
+                    selected = selectedReps == repValue,
+                    onClick = { selectedReps = repValue },
+                    label = { Text("$repValue", fontWeight = FontWeight.Bold) },
+                    shape = RoundedCornerShape(50)
+                )
+            }
+        }
+
+        // 4. RIR (Selector rápido horizontal)
+        Text("RIR (Reserva)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(6) { rirValue -> // Genera botones del 0 al 5
+                FilterChip(
+                    selected = selectedRir == rirValue,
+                    onClick = { selectedRir = rirValue },
+                    label = { Text("$rirValue", fontWeight = FontWeight.Bold) },
+                    shape = RoundedCornerShape(50)
+                )
+            }
+        }
+
+        // BOTÓN GUARDAR SERIE
+        Button(
+            onClick = {
+                val weight = weightInput.toFloatOrNull()
+                if (weight != null) {
+                    onSaveSet(weight, selectedReps, selectedRir)
+                    weightInput = "" // Limpiamos para la siguiente
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = weightInput.isNotBlank()
+        ) {
+            Text("Registrar Serie $setNumber", fontSize = 16.sp)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ActiveWorkoutScreenPreview() {
+    WorkoutInputSection(
+        setNumber = 1,
+        historicalReference = null,
+        onSaveSet = { _, _, _ -> },
+    )
 }
