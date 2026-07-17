@@ -1,9 +1,7 @@
 package com.pdm0126.overload.ui.screens.home.workout
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +34,12 @@ import com.pdm0126.overload.ui.components.OverloadConfirmDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
 import kotlinx.coroutines.launch
 
+sealed class InputSheetState {
+    object Hidden : InputSheetState()
+    data class NewSet(val nextSetNumber: Int) : InputSheetState()
+    data class EditSet(val setToEdit: WorkoutSet) : InputSheetState()
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ActiveWorkoutScreen(
@@ -49,6 +53,9 @@ fun ActiveWorkoutScreen(
     var showEndWorkoutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var setToDelete by remember { mutableStateOf<Long?>(null) }
+
+    // Estado del Bottom Sheet de Entrada
+    var inputSheetState by remember { mutableStateOf<InputSheetState>(InputSheetState.Hidden) }
 
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -65,47 +72,49 @@ fun ActiveWorkoutScreen(
     val exercisesCount = activeDay?.dayExercises?.size ?: 0
     val pagerState = rememberPagerState(pageCount = { exercisesCount })
 
-    // --- ESTADOS DE LA SERIE ACTIVA ---
-    var weightInput by rememberSaveable { mutableStateOf("") }
-    var repsInput by rememberSaveable { mutableStateOf<Int?>(null) }
-    var rirInput by rememberSaveable { mutableStateOf<Int?>(null) }
-    var isRirEnabled by rememberSaveable { mutableStateOf(true) }
-
-    // Lógica inteligente de Autocompletado:
-    // Si cambiamos de ejercicio (página), intentamos copiar el peso del último registro
-    LaunchedEffect(pagerState.currentPage, uiState.sessionSets) {
-        if (activeDay != null && exercisesCount > 0) {
-            val currentExercise = activeDay.dayExercises[pagerState.currentPage]
-            val completedSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
-            val historicalSets = uiState.lastSets[currentExercise.exercise.id] ?: emptyList()
-
-            // Si el campo de peso está vacío, tomamos la referencia más cercana
-            if (weightInput.isEmpty()) {
-                val referenceSet = completedSets.lastOrNull() ?: historicalSets.lastOrNull()
-                if (referenceSet != null) {
-                    weightInput = referenceSet.weightKg.toString().removeSuffix(".0")
-                }
-            }
-        }
-    }
-
     OverloadScaffold(
         title = activeDay?.focus ?: "Cargando sesión...",
         showBackButton = true,
         onBackClick = { showCancelDialog = true },
         actions = {
             if (activeSession != null) {
-                // 1. Temporizador de descanso (Placeholder)
                 IconButton(onClick = { /* TODO: Mostrar Timer */ }) {
-                    Icon(Icons.Default.Timer, contentDescription = "Descanso", tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = "Descanso",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
-                // 2. Regla estricta: Mantener los botones originales
                 IconButton(onClick = { showEndWorkoutDialog = true }) {
-                    Icon(Icons.Default.DoneAll, contentDescription = "Finalizar", tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        imageVector = Icons.Default.DoneAll,
+                        contentDescription = "Finalizar",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
                 IconButton(onClick = { showCancelDialog = true }) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "Cancelar", tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "Cancelar",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
+            }
+        },
+        floatingActionButton = {
+            if (activeDay != null && exercisesCount > 0) {
+                val currentExercise = activeDay.dayExercises[pagerState.currentPage]
+                val completedSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
+
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        inputSheetState = InputSheetState.NewSet(nextSetNumber = completedSets.size + 1)
+                    },
+                    icon = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+                    text = { Text(text = "Registrar Serie", fontWeight = FontWeight.Bold) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             }
         }
     ) { paddingValues ->
@@ -114,7 +123,7 @@ fun ActiveWorkoutScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // --- ZONA SUPERIOR: CARRUSEL DE EJERCICIOS ---
+            // Carrusel de ejercicios - Zona superior
             if (activeDay != null && exercisesCount > 0) {
                 SecondaryScrollableTabRow(
                     selectedTabIndex = pagerState.currentPage,
@@ -129,13 +138,7 @@ fun ActiveWorkoutScreen(
 
                         Tab(
                             selected = isSelected,
-                            onClick = {
-                                coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                // Al cambiar manualmente, limpiamos los inputs para tomar la referencia del nuevo ejercicio
-                                weightInput = ""
-                                repsInput = null
-                                rirInput = null
-                            },
+                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
                             modifier = Modifier
                                 .padding(horizontal = 4.dp, vertical = 8.dp)
                                 .clip(RoundedCornerShape(16.dp))
@@ -145,7 +148,6 @@ fun ActiveWorkoutScreen(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Miniatura del músculo/ejercicio
                                 Icon(
                                     imageVector = Icons.Default.FitnessCenter,
                                     contentDescription = null,
@@ -167,7 +169,7 @@ fun ActiveWorkoutScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             }
 
-            // --- ZONA CENTRAL: DETALLE DEL EJERCICIO (Pager) ---
+            // Lectura de series realizadas - Zona central
             if (uiState.isLoading) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -175,136 +177,124 @@ fun ActiveWorkoutScreen(
             } else if (activeDay != null && exercisesCount > 0) {
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.weight(1f) // Ocupa el espacio restante empujando el BottomBar
+                    modifier = Modifier.weight(1f)
                 ) { page ->
                     val currentExercise = activeDay.dayExercises[page]
                     val exerciseSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
-                    val nextSetNumber = exerciseSets.size + 1
 
-                    val historicalSets = uiState.lastSets[currentExercise.exercise.id] ?: emptyList()
-                    val refSet = historicalSets.find { it.setNumber == nextSetNumber } ?: historicalSets.lastOrNull()
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp)
-                    ) {
-                        // 1. OBJETIVO HISTÓRICO (Regla estricta)
-                        if (refSet != null) {
+                    if (exerciseSets.isEmpty()) {
+                        // Estado vacío
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "No hay series registradas aún.\nUsa el botón '+' para comenzar.",
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp) // Padding inferior para el FAB
+                        ) {
+                            // Headders de la tabla
                             item {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(bottom = 16.dp),
+                                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-
-                                    val rirText = if (refSet.isRirEnabled) "RIR ${refSet.rir}" else "Fijo"
+                                    Spacer(modifier = Modifier.width(28.dp))
                                     Text(
-                                        text = "Objetivo a superar: ${refSet.weightKg}kg × ${refSet.reps} reps · $rirText",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
+                                        text = "PESO",
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    Text(
+                                        text = "REPS",
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "RIR",
+                                        modifier = Modifier.weight(1f),
+                                        textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.width(40.dp))
                                 }
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
-                        }
 
-                        // 2. SERIES YA REGISTRADAS (Tarjetas atenuadas)
-                        itemsIndexed(exerciseSets) { _, set ->
-                            CompletedSetCard(
-                                set = set,
-                                onDelete = {
-                                    setToDelete = set.setId
-                                    showDeleteDialog = true
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-
-                        // 3. LA SERIE ACTIVA (Tarjeta resaltada)
-                        item {
-                            ActiveSetCard(
-                                setNumber = nextSetNumber,
-                                weight = weightInput,
-                                reps = repsInput,
-                                rir = rirInput,
-                                isRirEnabled = isRirEnabled,
-                                onWeightChange = { weightInput = it },
-                                onRepsChange = { repsInput = it },
-                                onRirChange = { rir, enabled ->
-                                    rirInput = rir
-                                    isRirEnabled = enabled
-                                },
-                                onCopyPrevious = {
-                                    val previous = exerciseSets.lastOrNull() ?: refSet
-                                    if (previous != null) {
-                                        weightInput = previous.weightKg.toString().removeSuffix(".0")
-                                        repsInput = previous.reps
-                                        rirInput = previous.rir
-                                        isRirEnabled = previous.isRirEnabled
+                            // Series completadas
+                            itemsIndexed(exerciseSets) { _, set ->
+                                CompletedSetCard(
+                                    set = set,
+                                    onClick = { inputSheetState = InputSheetState.EditSet(set) },
+                                    onDelete = {
+                                        setToDelete = set.setId
+                                        showDeleteDialog = true
                                     }
-                                }
-                            )
-                        }
-                    }
-                }
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
-            }
-
-            // --- ZONA INFERIOR: BARRA DE ACCIONES FIJA ---
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 12.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .navigationBarsPadding()
-                        .imePadding() // Eleva los botones si el teclado está abierto
-                ) {
-                    val isValid = weightInput.isNotBlank() && weightInput.toFloatOrNull() != null && repsInput != null
-
-                    Button(
-                        onClick = {
-                            if (isValid && activeDay != null) {
-                                val currentExercise = activeDay.dayExercises[pagerState.currentPage]
-                                val completedSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
-                                val nextSetNumber = completedSets.size + 1
-
-                                viewModel.logSet(
-                                    dayExerciseId = currentExercise.dayExerciseId,
-                                    exerciseId = currentExercise.exercise.id,
-                                    setNumber = nextSetNumber,
-                                    weightKg = weightInput.toFloat(),
-                                    reps = repsInput!!,
-                                    rir = rirInput,
-                                    isRirEnabled = isRirEnabled
                                 )
-
-                                // Avance automático: Limpiamos reps y rir, pero conservamos el peso
-                                repsInput = null
-                                rirInput = null
-                                focusManager.clearFocus()
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        enabled = isValid
-                    ) {
-                        Text("Completar Serie", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
     }
 
-    // --- DIÁLOGOS DE CONFIRMACIÓN ---
+    // Input BottomSheet
+    if (inputSheetState !is InputSheetState.Hidden && activeDay != null) {
+        val currentExercise = activeDay.dayExercises[pagerState.currentPage]
+        val exerciseSets = uiState.sessionSets.filter { it.dayExerciseId == currentExercise.dayExerciseId }
+        val historicalSets = uiState.lastSets[currentExercise.exercise.id] ?: emptyList()
+
+        val setNumber = when (val state = inputSheetState) {
+            is InputSheetState.NewSet -> state.nextSetNumber
+            is InputSheetState.EditSet -> state.setToEdit.setNumber
+            else -> 1
+        }
+
+        val refSet = historicalSets.find { it.setNumber == setNumber } ?: historicalSets.lastOrNull()
+        val previousSet = exerciseSets.lastOrNull() // Para el botón de "Copiar anterior"
+
+        WorkoutInputBottomSheet(
+            setNumber = setNumber,
+            historicalReference = refSet,
+            previousSet = previousSet,
+            initialState = inputSheetState,
+            onDismiss = { inputSheetState = InputSheetState.Hidden },
+            onSave = { weight, reps, rir, isRirEnabled ->
+                when (val state = inputSheetState) {
+                    is InputSheetState.NewSet -> {
+                        viewModel.logSet(
+                            dayExerciseId = currentExercise.dayExerciseId,
+                            exerciseId = currentExercise.exercise.id,
+                            setNumber = state.nextSetNumber,
+                            weightKg = weight,
+                            reps = reps,
+                            rir = rir,
+                            isRirEnabled = isRirEnabled
+                        )
+                    }
+                    is InputSheetState.EditSet -> {
+                        // TODO: Implementar viewModel.updateSet(state.setToEdit.setId, weight, reps, rir, isRirEnabled)
+                    }
+                    else -> {}
+                }
+                inputSheetState = InputSheetState.Hidden
+                focusManager.clearFocus()
+            }
+        )
+    }
     if (showEndWorkoutDialog) {
         OverloadConfirmDialog(
             title = "Finalizar Sesión",
@@ -354,177 +344,338 @@ fun ActiveWorkoutScreen(
     }
 }
 
-// --- COMPONENTES VISUALES ---
 
 @Composable
-fun CompletedSetCard(set: WorkoutSet, onDelete: () -> Unit) {
+fun CompletedSetCard(set: WorkoutSet, onClick: () -> Unit, onDelete: () -> Unit) {
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().clickable { /* TODO: Editar serie completada */ }
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Checkmark de completado
-            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "${set.setNumber}",
+                modifier = Modifier.width(28.dp), // Mismo ancho que el Spacer del header
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Start
+            )
 
-            // Datos de la serie
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Serie ${set.setNumber}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${set.weightKg} kg", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(" × ${set.reps} reps", color = MaterialTheme.colorScheme.onSurface)
-                    val rirText = if (set.isRirEnabled) " (RIR ${set.rir})" else " (Fijo)"
-                    Text(rirText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            Text(
+                text = "${set.weightKg} kg",
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "${set.reps}",
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text =  if (set.isRirEnabled && set.rir != null) "${set.rir}" else "-",
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center
+            )
 
-            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Eliminar",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActiveSetCard(
+fun WorkoutInputBottomSheet(
     setNumber: Int,
-    weight: String,
-    reps: Int?,
-    rir: Int?,
-    isRirEnabled: Boolean,
-    onWeightChange: (String) -> Unit,
-    onRepsChange: (Int) -> Unit,
-    onRirChange: (Int?, Boolean) -> Unit,
-    onCopyPrevious: () -> Unit
+    historicalReference: WorkoutSet?,
+    previousSet: WorkoutSet?,
+    initialState: InputSheetState,
+    onDismiss: () -> Unit,
+    onSave: (weight: Float, reps: Int, rir: Int?, isRirEnabled: Boolean) -> Unit
 ) {
-    var showRepsMenu by remember { mutableStateOf(false) }
-    var showRirMenu by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
+    // Inicialización de valores según si es Nuevo o Edición
+    var weightInput by rememberSaveable {
+        mutableStateOf(
+            when (initialState) {
+                is InputSheetState.EditSet -> initialState.setToEdit.weightKg.toString().removeSuffix(".0")
+                // Si es nuevo y hay un set anterior, precargamos el peso para agilizar
+                is InputSheetState.NewSet -> previousSet?.weightKg?.toString()?.removeSuffix(".0") ?: ""
+                else -> ""
+            }
+        )
+    }
+    var repsInput by rememberSaveable {
+        mutableStateOf(
+            when (initialState) {
+                is InputSheetState.EditSet -> initialState.setToEdit.reps.toString()
+                else -> ""
+            }
+        )
+    }
+
+    var isRirEnabled by rememberSaveable {
+        mutableStateOf(
+            when (initialState) {
+                is InputSheetState.EditSet -> initialState.setToEdit.isRirEnabled
+                else -> true
+            }
+        )
+    }
+    // El slider de Material 3 usa Float
+    var rirSliderValue by rememberSaveable {
+        mutableFloatStateOf(
+            when (initialState) {
+                is InputSheetState.EditSet -> initialState.setToEdit.rir?.toFloat() ?: 2f
+                else -> 2f
+            }
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            // Cabecera: Número de serie y Copiar anterior
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            // CABECERA Y BOTÓN COPIAR
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Registrar Serie $setNumber",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onCopyPrevious, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Restore, contentDescription = "Copiar anterior", tint = MaterialTheme.colorScheme.primary)
+                Column {
+                    Text(
+                        text = if (initialState is InputSheetState.EditSet) "Editar Serie $setNumber" else "Registrar Serie $setNumber",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                if (initialState is InputSheetState.NewSet && previousSet != null) {
+                    IconButton(
+                        onClick = {
+                            weightInput = previousSet.weightKg.toString().removeSuffix(".0")
+                            repsInput = previousSet.reps.toString()
+                            isRirEnabled = previousSet.isRirEnabled
+                            if (previousSet.rir != null) rirSliderValue = previousSet.rir.toFloat()
+                        },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Restore,
+                            contentDescription = "Copiar Anterior",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Fila de Controles (Un tercio cada uno)
+            // Objetivo a superar (si hay)
+            if (historicalReference != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    val rirText = if (historicalReference.isRirEnabled) "RIR ${historicalReference.rir}" else "Fijo"
+                    Text(
+                        text = "Objetivo a superar: ${historicalReference.weightKg}kg × ${historicalReference.reps} reps · $rirText",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            // Input de peso (Con botones y espaciado generoso)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // 1. PESO (Input directo con botones +/-)
-                Column(modifier = Modifier.weight(2f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SmallAdjustButton("-") {
-                            val current = weight.toFloatOrNull() ?: 0f
-                            if (current >= 2.5f) onWeightChange((current - 2.5f).toString().removeSuffix(".0"))
-                        }
-                        OutlinedTextField(
-                            value = weight,
-                            onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) onWeightChange(it) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                            textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold),
-                            /*contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)*/
-                        )
-                        SmallAdjustButton("+") {
-                            val current = weight.toFloatOrNull() ?: 0f
-                            onWeightChange((current + 2.5f).toString().removeSuffix(".0"))
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("PESO (KG)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(
+                    text = "Peso (kg)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
 
-                // 2. REPS (Selector - Regla Estricta)
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { showRepsMenu = true },
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(vertical = 12.dp)
-                        ) {
-                            Text(text = reps?.toString() ?: "-", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                        DropdownMenu(expanded = showRepsMenu, onDismissRequest = { showRepsMenu = false }, modifier = Modifier.heightIn(max = 250.dp)) {
-                            (1..30).forEach { repVal ->
-                                DropdownMenuItem(
-                                    text = { Text("$repVal") },
-                                    onClick = { onRepsChange(repVal); showRepsMenu = false }
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("REPS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LargeAdjustButton("-") {
+                    val current = weightInput.toFloatOrNull() ?: 0f
+                    if (current >= 2.5f) weightInput = (current - 2.5f).toString().removeSuffix(".0")
                 }
+                OutlinedTextField(
+                    value = weightInput,
+                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) weightInput = it },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.width(120.dp).padding(horizontal = 12.dp),
+                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                LargeAdjustButton("+") {
+                    val current = weightInput.toFloatOrNull() ?: 0f
+                    weightInput = (current + 2.5f).toString().removeSuffix(".0")
+                }
+            }
 
-                // 3. RIR (Selector - Regla Estricta)
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = { showRirMenu = true },
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(vertical = 12.dp)
-                        ) {
-                            Text(text = if (isRirEnabled) rir?.toString() ?: "-" else "Fijo", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                        DropdownMenu(expanded = showRirMenu, onDismissRequest = { showRirMenu = false }, modifier = Modifier.heightIn(max = 250.dp)) {
-                            DropdownMenuItem(text = { Text("Fijo") }, onClick = { onRirChange(null, false); showRirMenu = false })
-                            (0..5).forEach { rirVal ->
-                                DropdownMenuItem(
-                                    text = { Text("$rirVal") },
-                                    onClick = { onRirChange(rirVal, true); showRirMenu = false }
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("RIR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Input de reps (Con botones y espaciado generoso)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Repeticiones",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                LargeAdjustButton("-") {
+                    val current = repsInput.toIntOrNull() ?: 0
+                    if (current > 0) repsInput = (current - 1).toString()
                 }
+                OutlinedTextField(
+                    value = repsInput,
+                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d+$"))) repsInput = it },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.width(120.dp).padding(horizontal = 12.dp),
+                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                LargeAdjustButton("+") {
+                    val current = repsInput.toIntOrNull() ?: 0
+                    repsInput = (current + 1).toString()
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Slider
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("RIR (Reserva)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Activar", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(checked = isRirEnabled, onCheckedChange = { isRirEnabled = it })
+                }
+            }
+
+            if (isRirEnabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${rirSliderValue.toInt()}",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold
+                )
+                // Slider de 0 a 5. steps = 4 genera los puntos intermedios (1,2,3,4)
+                Slider(
+                    value = rirSliderValue,
+                    onValueChange = { rirSliderValue = it },
+                    valueRange = 0f..5f,
+                    steps = 4,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp), contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Serie sin RIR",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Botón de Guardar
+            val weightValue = weightInput.toFloatOrNull() ?: 0f
+            val repsValue = repsInput.toIntOrNull() ?: 0
+            val isFormValid = weightValue > 0f && repsValue > 0
+
+            Button(
+                onClick = {
+                    onSave(weightInput.toFloat(), repsInput.toInt(), if (isRirEnabled) rirSliderValue.toInt() else null, isRirEnabled)
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                enabled = isFormValid
+            ) {
+                Text(
+                    text = if (initialState is InputSheetState.EditSet) "Actualizar Serie" else "Guardar Serie",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
 }
 
 @Composable
-fun SmallAdjustButton(text: String, onClick: () -> Unit) {
+fun LargeAdjustButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text(text, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
