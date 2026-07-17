@@ -11,6 +11,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.overload.domain.model.DayExercise
 import com.pdm0126.overload.domain.model.WorkoutSet
 import com.pdm0126.overload.ui.components.OverloadConfirmDialog
 import com.pdm0126.overload.ui.components.OverloadScaffold
@@ -125,7 +125,14 @@ fun ActiveWorkoutScreen(
         ) {
             // Carrusel de ejercicios - Zona superior
             if (activeDay != null && exercisesCount > 0) {
-                SecondaryScrollableTabRow(
+                ExerciseStepper(
+                    currentExerciseIndex = pagerState.currentPage,
+                    totalExercises = exercisesCount,
+                    exerciseName = activeDay.dayExercises[pagerState.currentPage].exercise.name,
+                    onPreviousClick = { coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                    onNextClick = { coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }
+                )
+                /*SecondaryScrollableTabRow(
                     selectedTabIndex = pagerState.currentPage,
                     edgePadding = 16.dp,
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -165,7 +172,7 @@ fun ActiveWorkoutScreen(
                             }
                         }
                     }
-                }
+                }*/
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             }
 
@@ -677,5 +684,75 @@ fun LargeAdjustButton(text: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(text, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun ExerciseStepper(
+    currentExerciseIndex: Int,
+    totalExercises: Int,
+    exerciseName: String,
+    onPreviousClick: () -> Unit,
+    onNextClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        // Flecha Atrás
+        IconButton(
+            onClick = onPreviousClick,
+            enabled = currentExerciseIndex > 0,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Anterior"
+            )
+        }
+
+        // Título Central
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        ) {
+            Text(
+                text = "EJERCICIO ${currentExerciseIndex + 1} DE $totalExercises",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Box(
+                modifier = Modifier.heightIn(min = 64.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = exerciseName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // Flecha Siguiente
+        IconButton(
+            onClick = onNextClick,
+            enabled = currentExerciseIndex < totalExercises - 1,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "Siguiente"
+            )
+        }
     }
 }
