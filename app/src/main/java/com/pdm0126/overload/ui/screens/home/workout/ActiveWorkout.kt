@@ -551,7 +551,16 @@ fun WorkoutInputBottomSheet(
                 }
                 OutlinedTextField(
                     value = weightInput,
-                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d{0,2}$"))) weightInput = it },
+                    onValueChange = { newValue ->
+                        if (newValue.isEmpty()) {
+                            weightInput = newValue
+                        } else if (newValue.matches(Regex("^\\d*\\.?\\d{0,2}$"))) {
+                            val numericValue = newValue.toFloatOrNull() ?: 0f
+                            if (numericValue <= 999.99f) {
+                                weightInput = newValue
+                            }
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.width(120.dp).padding(horizontal = 12.dp),
@@ -560,7 +569,8 @@ fun WorkoutInputBottomSheet(
                 )
                 LargeAdjustButton("+") {
                     val current = weightInput.toFloatOrNull() ?: 0f
-                    weightInput = (current + 2.5f).toString().removeSuffix(".0")
+                    val nextValue = (current + 2.5f).coerceAtMost(999.99f)
+                    weightInput = nextValue.toString().removeSuffix(".0")
                 }
             }
 
@@ -585,7 +595,11 @@ fun WorkoutInputBottomSheet(
                 }
                 OutlinedTextField(
                     value = repsInput,
-                    onValueChange = { if (it.isEmpty() || it.matches(Regex("^\\d+$"))) repsInput = it },
+                    onValueChange = { newValue ->
+                        if (newValue.isEmpty() || (newValue.matches(Regex("^\\d+$")) && newValue.length <= 2)) {
+                            repsInput = newValue
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.width(120.dp).padding(horizontal = 12.dp),
@@ -594,7 +608,8 @@ fun WorkoutInputBottomSheet(
                 )
                 LargeAdjustButton("+") {
                     val current = repsInput.toIntOrNull() ?: 0
-                    repsInput = (current + 1).toString()
+                    val nextValue = (current + 1).coerceAtMost(99)
+                    repsInput = nextValue.toString()
                 }
             }
 
