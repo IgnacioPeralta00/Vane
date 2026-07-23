@@ -5,36 +5,40 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 // Overload es nativamente oscuro como el universo de DC
-private val DarkColorScheme = darkColorScheme(
-    primary = OverloadRed,
-    onPrimary = OverloadWhite,
+private val VaneColorScheme = darkColorScheme(
+    primary = primary,
+    primaryFixed = primaryVariant,
+    onPrimary = onPrimary,
 
 
-    primaryContainer = OverloadRedBright,
-    onPrimaryContainer = OverloadWhite,
+    secondary = secondary,
+    secondaryFixed = secondaryVariant,
+    onSecondary = onSecondary,
 
-    secondary = OverloadLightGray,
-    onSecondary = OverloadBlack,
+    tertiary = tertiary,
+    onTertiary = onTertiary,
 
-    tertiary = OverloadGold,
-    onTertiary = OverloadBlack,
+    background = background,
+    onBackground = onBackground,
 
-    background = OverloadBlack,
-    onBackground = OverloadWhite,
+    surface = surface,
+    surfaceVariant = surfaceVariant,
+    onSurface = onSurface,
 
-    surface = OverloadDarkGray,
-    onSurface = OverloadWhite,
+    outline = outline,
 
-    surfaceVariant = OverloadMediumGray,
-    onSurfaceVariant = OverloadLightGray
+    error = error,
+    onError = onError,
+
 )
 
 @Composable
-fun OverloadTheme(
+fun VaneTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = DarkColorScheme,
+        colorScheme = VaneColorScheme,
+        typography = VaneTypography,
         content = content
     )
 }
