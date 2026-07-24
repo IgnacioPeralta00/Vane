@@ -21,8 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneScaffold
 import kotlinx.coroutines.launch
 
 @Composable
@@ -41,7 +41,7 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Entrenamiento",
         showBackButton = false
     ) { paddingValues ->
@@ -201,7 +201,7 @@ fun HomeScreen(
             )
         }
         if (startWorkoutDialog) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Iniciar Rutina",
                 text = "¿Estás seguro de que deseas iniciar este entrenamiento?",
                 confirmText = "Iniciar",

@@ -16,9 +16,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadInputBottomSheet
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneInputBottomSheet
+import com.pdm0126.vane.ui.components.VaneScaffold
 
 @Composable
 fun RoutineEditorScreen(
@@ -50,7 +50,7 @@ fun RoutineEditorScreen(
     var dayToDeleteName by rememberSaveable { mutableStateOf("") }
     val isWorkoutSessionActive = state.isWorkoutSessionActive
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Editar Rutina",
         showBackButton = true,
         onBackClick = onBackClick,
@@ -253,7 +253,7 @@ fun RoutineEditorScreen(
                     showRenameBottomSheet = false },
                 onDismiss = { showRenameBottomSheet = false }
             )*/
-            OverloadInputBottomSheet(
+            VaneInputBottomSheet(
                 title = "Renombrar Rutina",
                 initialValue = routine.name,
                 label = "Nuevo nombre",
@@ -266,7 +266,7 @@ fun RoutineEditorScreen(
         }
 
         if (showDeleteDialog) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Eliminar Rutina",
                 text = "Esta acción borrará todos sus días y ejercicios asignados. No se puede deshacer",
                 confirmText = "Eliminar",
@@ -279,7 +279,7 @@ fun RoutineEditorScreen(
         }
 
         if (showDeleteDayDialog && dayToDeleteId != null) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Eliminar Día",
                 text = "Esta acción borrará todos los ejercicios asignados a ${dayToDeleteName}. No se puede deshacer",
                 confirmText = "Eliminar",
@@ -291,7 +291,7 @@ fun RoutineEditorScreen(
             )
         }
         if (showActivateDialog) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Activar Rutina",
                 text = "¿Estás seguro de que deseas activar esta rutina? Solo puede haber una activa a la vez",
                 confirmText = "Activar",

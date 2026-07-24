@@ -19,7 +19,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.pdm0126.vane.ui.routes.Routes
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneScaffold
 import com.pdm0126.vane.ui.screens.analysis.AnalysisScreen
 import com.pdm0126.vane.ui.screens.analysis.AnalysisViewModel
 import com.pdm0126.vane.ui.screens.home.HomeScreen
@@ -159,7 +159,7 @@ fun VainApp() {
 
 @Composable
 fun PlaceholderScreen(title: String) {
-    OverloadScaffold(
+    VaneScaffold(
         title = title,
         showBackButton = false
     ) { paddingValues ->

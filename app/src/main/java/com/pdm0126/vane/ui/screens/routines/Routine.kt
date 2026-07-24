@@ -25,8 +25,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.vane.domain.model.TrainingSplit
 import com.pdm0126.vane.domain.model.BlueprintSplitCatalog
 import com.pdm0126.vane.domain.model.Routine
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneScaffold
 import kotlinx.coroutines.launch
 
 
@@ -54,7 +54,7 @@ fun RoutinesListContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Mis Rutinas",
         floatingActionButton = {
             FloatingActionButton(
@@ -194,7 +194,7 @@ fun SplitBlueprintSelector(
 ) {
     var trainingSplitToConfirm by rememberSaveable { mutableStateOf<TrainingSplit?>(null) }
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Elige un Split",
         showBackButton = true,
         onBackClick = onBackClick
@@ -317,7 +317,7 @@ fun SplitBlueprintSelector(
         }
     }
     if (trainingSplitToConfirm != null) {
-        OverloadConfirmDialog(
+        VaneConfirmDialog(
             title = "Crear Nueva Rutina",
             text = "¿Deseas crear una rutina basada en el split ${trainingSplitToConfirm!!.name}?",
             confirmText = "Crear",

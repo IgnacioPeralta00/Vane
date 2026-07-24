@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 
 @Composable
-fun OverloadInfoDialog(
+fun VaneInfoDialog(
     title: String,
     text: String,
     icon: ImageVector? = Icons.Default.Info,
@@ -66,7 +66,7 @@ fun OverloadInfoDialog(
 }
 
 @Composable
-fun OverloadConfirmDialog(
+fun VaneConfirmDialog(
     title: String,
     text: String,
     confirmText: String = "Confirmar",
@@ -105,7 +105,7 @@ fun OverloadConfirmDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OverloadInputBottomSheet(
+fun VaneInputBottomSheet(
     title: String,
     initialValue: String,
     label: String,
@@ -234,7 +234,7 @@ fun OverloadInputBottomSheet(
 }
 
 @Composable
-fun OverloadInputDialog(
+fun VaneInputDialog(
     title: String,
     initialValue: String,
     label: String,

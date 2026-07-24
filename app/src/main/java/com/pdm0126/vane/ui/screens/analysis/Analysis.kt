@@ -42,7 +42,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.pdm0126.vane.domain.TechnicalDictionary
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneScaffold
 import com.pdm0126.vane.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,7 +69,7 @@ fun AnalysisScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val tabs = listOf("Distribución", "Evolución")
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Análisis",
         showBackButton = false
     ) { paddingValues ->

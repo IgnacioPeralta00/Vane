@@ -23,9 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-// =================================================================================================
 // CONFIGURACIÓN PRINCIPAL DE LA BASE DE DATOS
-// =================================================================================================
 
 /**
  * [@Database]
@@ -87,7 +85,7 @@ abstract class VaneDatabase : RoomDatabase() {
                     // las tablas limpias en lugar de pedir migraciones manuales complejas.
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     // Engancha el Callback de inicialización (Día Cero).
-                    .addCallback(OverloadDatabaseCallback(context, scope) { INSTANCE!! })
+                    .addCallback(VaneDatabaseCallback(context, scope) { INSTANCE!! })
                     .build()
 
                 INSTANCE = instance
@@ -99,10 +97,10 @@ abstract class VaneDatabase : RoomDatabase() {
     // ESTRATEGIA DEL "DÍA CERO" (Pre-población)
 
     /**
-     * [OverloadDatabaseCallback]
+     * [VaneDatabaseCallback]
      * Escucha los eventos del ciclo de vida de la propia base de datos.
      */
-    private class OverloadDatabaseCallback(
+    private class VaneDatabaseCallback(
         private val context: Context,
         private val scope: CoroutineScope,
         private val provider: () -> VaneDatabase

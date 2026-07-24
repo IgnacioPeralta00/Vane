@@ -38,7 +38,7 @@ import com.pdm0126.vane.R
 import com.pdm0126.vane.domain.TechnicalDictionary
 import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.ui.components.Error
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneScaffold
 
 @Composable
 fun LibraryScreen(
@@ -55,7 +55,7 @@ fun LibraryScreen(
 
     var showFilterSheet by remember { mutableStateOf(false) }
 
-    OverloadScaffold(
+    VaneScaffold(
         title = "Ejercicios",
         showBackButton = isSelectionMode || isAnalysisMode,
         onBackClick = { onBackClick() }

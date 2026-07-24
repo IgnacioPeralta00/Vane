@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdm0126.vane.domain.model.WorkoutSet
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneScaffold
 import kotlinx.coroutines.launch
 
 sealed class InputSheetState {
@@ -72,7 +72,7 @@ fun ActiveWorkoutScreen(
     val exercisesCount = activeDay?.dayExercises?.size ?: 0
     val pagerState = rememberPagerState(pageCount = { exercisesCount })
 
-    OverloadScaffold(
+    VaneScaffold(
         title = activeDay?.focus ?: "Cargando sesión...",
         showBackButton = true,
         onBackClick = { showCancelDialog = true },
@@ -303,7 +303,7 @@ fun ActiveWorkoutScreen(
         )
     }
     if (showEndWorkoutDialog) {
-        OverloadConfirmDialog(
+        VaneConfirmDialog(
             title = "Finalizar Sesión",
             text = "Los datos registrados se guardarán en tu historial",
             confirmText = "Finalizar",
@@ -317,7 +317,7 @@ fun ActiveWorkoutScreen(
     }
 
     if (showCancelDialog) {
-        OverloadConfirmDialog(
+        VaneConfirmDialog(
             title = "Cancelar Entrenamiento",
             text = "Si cancelas ahora, no se guardará el historial de este entrenamiento. ¿Estás seguro?",
             confirmText = "Sí, cancelar",
@@ -332,7 +332,7 @@ fun ActiveWorkoutScreen(
     }
 
     if (showDeleteDialog && setToDelete != null) {
-        OverloadConfirmDialog(
+        VaneConfirmDialog(
             title = "Eliminar Serie",
             text = "¿Seguro que quieres eliminar esta serie?",
             confirmText = "Eliminar",

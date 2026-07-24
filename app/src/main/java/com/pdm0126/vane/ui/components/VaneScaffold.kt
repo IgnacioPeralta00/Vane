@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OverloadScaffold(
+fun VaneScaffold(
     modifier: Modifier = Modifier,
     title: String = "",
     showBackButton: Boolean = false,

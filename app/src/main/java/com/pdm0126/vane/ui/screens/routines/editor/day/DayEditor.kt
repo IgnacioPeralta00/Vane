@@ -26,9 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadInputBottomSheet
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneInputBottomSheet
+import com.pdm0126.vane.ui.components.VaneScaffold
 
 @Composable
 fun DayEditorScreen(
@@ -54,7 +54,7 @@ fun DayEditorScreen(
     var showDeleteDayDialog by rememberSaveable { mutableStateOf(false) }
     var exerciseToDeleteId by rememberSaveable { mutableLongStateOf(0) }
 
-    OverloadScaffold(
+    VaneScaffold(
         title = state.day?.focus ?: "Cargando...",
         showBackButton = true,
         onBackClick = onBackClick,
@@ -279,7 +279,7 @@ fun DayEditorScreen(
                 },
                 onDismiss = { showRenameBottomSheet = false },
             )*/
-            OverloadInputBottomSheet(
+            VaneInputBottomSheet(
                 title = "Renombrar Día",
                 initialValue = state.day?.focus ?: "",
                 label = "Nuevo nombre",
@@ -291,7 +291,7 @@ fun DayEditorScreen(
             )
         }
         if (showDeleteExerciseDialog) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Eliminar Ejercicio",
                 text = "¿Estás seguro de que deseas eliminar este ejercicio?",
                 confirmText = "Eliminar",
@@ -303,7 +303,7 @@ fun DayEditorScreen(
             )
         }
         if (showDeleteDayDialog) {
-            OverloadConfirmDialog(
+            VaneConfirmDialog(
                 title = "Eliminar Día",
                 text = "¿Estás seguro de que deseas eliminar este día?",
                 confirmText = "Eliminar",

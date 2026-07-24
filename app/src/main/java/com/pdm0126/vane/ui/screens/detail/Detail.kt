@@ -27,8 +27,8 @@ import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.ui.components.BookmarkButton
 import com.pdm0126.vane.ui.components.BookmarkedIcon
 import com.pdm0126.vane.ui.components.Error
-import com.pdm0126.vane.ui.components.OverloadConfirmDialog
-import com.pdm0126.vane.ui.components.OverloadScaffold
+import com.pdm0126.vane.ui.components.VaneConfirmDialog
+import com.pdm0126.vane.ui.components.VaneScaffold
 import com.pdm0126.vane.ui.components.UnBookmarkedIcon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -48,7 +48,7 @@ fun DetailScreen(
     val coroutineScope = rememberCoroutineScope()
     var showUnbookmarkDialog by remember { mutableStateOf(false) }
 
-    OverloadScaffold(
+    VaneScaffold(
         title = state.exercise?.name ?: "Detalles",
         showBackButton = true,
         onBackClick = onBackClick,
@@ -122,7 +122,7 @@ fun DetailScreen(
                 }
             }
             if (showUnbookmarkDialog) {
-                OverloadConfirmDialog(
+                VaneConfirmDialog(
                     title = "Eliminar de la biblioteca",
                     text = "Si eliminas este ejercicio de tu biblioteca, desaparecera de tus rutinas. ¿Quieres continuar?",
                     confirmText = "Eliminar",
