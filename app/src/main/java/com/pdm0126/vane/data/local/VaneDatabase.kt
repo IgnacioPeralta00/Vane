@@ -79,7 +79,7 @@ abstract class VaneDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext, // Usa el contexto de la App, no de una pantalla, para que no muera.
                     VaneDatabase::class.java,
-                    "overload_database"
+                    "vane_database"
                 )
                     // Como la app está en desarrollo, si el esquema cambia, destruye todo y vuelve a crear
                     // las tablas limpias en lugar de pedir migraciones manuales complejas.
