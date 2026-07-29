@@ -380,6 +380,16 @@ fun ExerciseFilterBottomSheet(
 }
 
 @Composable
+fun SelectionCheckbox() {
+    var checked by remember { mutableStateOf(false) }
+
+    Checkbox(
+        checked = checked,
+        onCheckedChange = { checked = it }
+    )
+}
+
+@Composable
 fun ExerciseCard(
     exercise: Exercise,
     isSelectionMode: Boolean,
