@@ -25,6 +25,8 @@ class LibraryViewModel(
     private val _selectedMechanic = MutableStateFlow<String?>(null)
     private val _query = MutableStateFlow("")
     private val _remoteState = MutableStateFlow(RemoteState())
+    private val _selectedExercises = MutableStateFlow<List<Exercise>>(emptyList())
+
 
     private val _filtersFlow = combine(_selectedMuscles, _selectedMechanic) { muscle, mechanic ->
         Pair(muscle, mechanic)

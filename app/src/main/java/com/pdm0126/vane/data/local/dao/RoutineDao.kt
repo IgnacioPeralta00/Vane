@@ -25,6 +25,9 @@ interface RoutineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExercise(exercise: DayExerciseEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExercises(exercises: List<DayExerciseEntity>)
+
     // Actualizaciones/Borrados
     @Update
     suspend fun updateRoutine(routine: RoutineEntity)

@@ -33,14 +33,14 @@ import com.pdm0126.vane.ui.screens.routines.editor.day.DayEditorViewModel
 import com.pdm0126.vane.ui.screens.routines.editor.routine.RoutineEditorScreen
 
 @Composable
-fun VainApp() {
+fun VaneApp() {
     val backStack = rememberNavBackStack(Routes.Home)
     val currentDestination = backStack.lastOrNull()
 
     // Scaffold global que solo maneja la barra inferior
     Scaffold(
         bottomBar = {
-            VainBottomBar(
+            VaneBottomBar(
                 currentDestination = currentDestination,
                 onNavigate = { route ->
                     if (currentDestination != route) {
@@ -127,7 +127,7 @@ fun VainApp() {
                         onBackClick = { backStack.removeLastOrNull() },
                         onExerciseClick = { exerciseId -> backStack.add(Routes.Detail(exerciseId)) },
                         onExerciseSelect = { exercise ->
-                            dayEditorViewModel.addExerciseToSlot(exercise.id)
+                            dayEditorViewModel.addExercise(exercise.id)
                             backStack.removeLastOrNull()
                         }
                     )

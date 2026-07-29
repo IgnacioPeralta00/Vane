@@ -106,7 +106,7 @@ fun DayEditorScreen(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(state.day!!.dayExercises, key = { _, slot -> slot.dayExerciseId }) { index, slot ->
+                    itemsIndexed(state.day!!.dayExercises, key = { _, slot -> slot.dayExerciseId }) { index, dayExercise ->
                         var expandedSetsDropdown by remember { mutableStateOf(false) }
                         var expandedRepsDropdown by remember { mutableStateOf(false) }
 
@@ -118,7 +118,7 @@ fun DayEditorScreen(
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onNavigateToExerciseDetail(slot.exercise.id) }
+                                        .clickable { onNavigateToExerciseDetail(dayExercise.exercise.id) }
                                         .padding(start = 16.dp, top = 16.dp, bottom = 8.dp, end = 8.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
@@ -132,14 +132,14 @@ fun DayEditorScreen(
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = slot.exercise.name,
+                                            text = dayExercise.exercise.name,
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "${slot.exercise.muscleGroup.replaceFirstChar { it.uppercase() }} • ${slot.exercise.mechanic}",
+                                            text = "${dayExercise.exercise.muscleGroup.replaceFirstChar { it.uppercase() }} • ${dayExercise.exercise.mechanic}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -148,7 +148,7 @@ fun DayEditorScreen(
 
 
                                 IconButton(
-                                    onClick = { showDeleteExerciseDialog = true ; exerciseToDeleteId = slot.dayExerciseId },
+                                    onClick = { showDeleteExerciseDialog = true ; exerciseToDeleteId = dayExercise.dayExerciseId },
                                     modifier = Modifier
                                         .padding(top = 16.dp, end = 16.dp)
                                         .size(32.dp)
@@ -179,7 +179,7 @@ fun DayEditorScreen(
                                             .padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Text(
-                                            text = "${slot.targetSets} Series",
+                                            text = "${dayExercise.targetSets} Series",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -202,7 +202,7 @@ fun DayEditorScreen(
                                             DropdownMenuItem(
                                                 text = { Text("$setAmount Series") },
                                                 onClick = {
-                                                    viewModel.updateTargetSets(slot.dayExerciseId, setAmount)
+                                                    viewModel.updateTargetSets(dayExercise.dayExerciseId, setAmount)
                                                     expandedSetsDropdown = false
                                                 }
                                             )
@@ -219,7 +219,7 @@ fun DayEditorScreen(
                                             .padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
                                         Text(
-                                            text = if (slot.targetReps != null) "${slot.targetReps} Reps" else "Libres",
+                                            text = if (dayExercise.targetReps != null) "${dayExercise.targetReps} Reps" else "Libres",
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -241,7 +241,7 @@ fun DayEditorScreen(
                                         DropdownMenuItem(
                                             text = { Text("Libres") },
                                             onClick = {
-                                                viewModel.updateTargetReps(slot.dayExerciseId, null)
+                                                viewModel.updateTargetReps(dayExercise.dayExerciseId, null)
                                                 expandedRepsDropdown = false
                                             }
                                         )
@@ -249,7 +249,7 @@ fun DayEditorScreen(
                                             DropdownMenuItem(
                                                 text = { Text("$repAmount Reps") },
                                                 onClick = {
-                                                    viewModel.updateTargetReps(slot.dayExerciseId, repAmount)
+                                                    viewModel.updateTargetReps(dayExercise.dayExerciseId, repAmount)
                                                     expandedRepsDropdown = false
                                                 }
                                             )

@@ -29,7 +29,7 @@ val topLevelDestinations = listOf(
 )
 
 @Composable
-fun VainBottomBar(
+fun VaneBottomBar(
     currentDestination: Any?,
     onNavigate: (Routes) -> Unit
 ) {
