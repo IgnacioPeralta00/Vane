@@ -25,7 +25,7 @@ class LibraryViewModel(
     private val _selectedMechanic = MutableStateFlow<String?>(null)
     private val _query = MutableStateFlow("")
     private val _remoteState = MutableStateFlow(RemoteState())
-    private val _selectedExercises = MutableStateFlow<List<Exercise>>(emptyList())
+    private val _selectedExercises = MutableStateFlow<List<String>>(emptyList())
 
 
     private val _filtersFlow = combine(_selectedMuscles, _selectedMechanic) { muscle, mechanic ->
@@ -65,7 +65,12 @@ class LibraryViewModel(
             query = query,
             remoteState = remote.copy(results = filteredRemote)
         )
-    }.stateIn(
+    }.combine(
+        _selectedExercises
+    ) { uiState, selectedExercises ->
+        uiState.copy(selectedExerciseIds = selectedExercises)
+    }
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = LibraryUiState()
@@ -133,13 +138,30 @@ class LibraryViewModel(
         }
     }
 
-    // Para el selection mode
-    fun addExercise(exercise: Exercise) {
+    fun saveExercise(exercise: Exercise) {
         viewModelScope.launch {
             if (!uiState.value.localExercisesIds.contains(exercise.id)) {
                 exerciseRepository.saveRemoteExerciseToLocal(exercise)
             }
         }
+    }
+
+    fun isExerciseSelected(exercise: Exercise): Boolean {
+        return _selectedExercises.value.contains(exercise.id)
+    }
+
+    fun toggleExerciseSelection(exercise: Exercise) {
+        val currentSelection = _selectedExercises.value.toMutableList()
+        if (currentSelection.contains(exercise.id)) {
+            currentSelection.remove(exercise.id)
+        } else {
+            currentSelection.add(exercise.id)
+        }
+        _selectedExercises.value = currentSelection
+    }
+
+    fun clearSelectedExercises() {
+        _selectedExercises.value = emptyList()
     }
 
     companion object {

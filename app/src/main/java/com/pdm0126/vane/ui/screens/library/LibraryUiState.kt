@@ -10,17 +10,13 @@ data class LibraryUiState(
     val selectedMechanic: String? = null,
     val query: String = "",
     val remoteState: RemoteState = RemoteState(),
-    val selectedExercises: List<Exercise> = emptyList()
+    val selectedExerciseIds: List<String> = emptyList()
 )
 
 data class RemoteState(
     val isLoading: Boolean = false,
     val results: List<Exercise> = emptyList(),
     val errorMessage: String? = null
-)
-
-data class SelectedExercises(
-    val selectedExercises: List<Exercise> = emptyList()
 )
 
 

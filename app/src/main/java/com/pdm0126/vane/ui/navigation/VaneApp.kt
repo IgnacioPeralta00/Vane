@@ -129,7 +129,12 @@ fun VaneApp() {
                         onExerciseSelect = { exercise ->
                             dayEditorViewModel.addExercise(exercise.id)
                             backStack.removeLastOrNull()
-                        }
+                        },
+                        onMultiExerciseSelect = { exercises ->
+                            dayEditorViewModel.addExercises(exercises)
+                            backStack.removeLastOrNull()
+                        },
+                        dayExercises = dayEditorViewModel.getDayExercises()
                     )
                 }
                 entry<Routes.Analysis> {

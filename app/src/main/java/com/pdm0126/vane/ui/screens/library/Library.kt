@@ -48,7 +48,9 @@ fun LibraryScreen(
     onBackClick: () -> Unit = {},
     onExerciseClick: (String) -> Unit,
     onExerciseSelect: (Exercise) -> Unit = {},
-    onExerciseAnalysisSelect: (Exercise) -> Unit = {}
+    onMultiExerciseSelect: (List<String>) -> Unit = {},
+    onExerciseAnalysisSelect: (Exercise) -> Unit = {},
+    dayExercises: List<Exercise> = emptyList()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
@@ -58,7 +60,17 @@ fun LibraryScreen(
     VaneScaffold(
         title = "Ejercicios",
         showBackButton = isSelectionMode || isAnalysisMode,
-        onBackClick = { onBackClick() }
+        onBackClick = { onBackClick() },
+        actions = {
+            if (isSelectionMode) {
+                Button(
+                    onClick = { onMultiExerciseSelect(state.selectedExerciseIds) ; viewModel.clearSelectedExercises() },
+                    enabled = state.selectedExerciseIds.isNotEmpty()
+                ) {
+                    Text("Confirmar")
+                }
+            }
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -183,7 +195,10 @@ fun LibraryScreen(
                                     isAnalysisMode = isAnalysisMode,
                                     onExerciseClick = { onExerciseClick(exercise.id) },
                                     onSelectClick = { onExerciseSelect(exercise) },
-                                    onAnalysisClick = { onExerciseAnalysisSelect(exercise) }
+                                    onAnalysisClick = { onExerciseAnalysisSelect(exercise) },
+                                    toggleSelection = { viewModel.toggleExerciseSelection(exercise) },
+                                    isExerciseSelected = viewModel.isExerciseSelected(exercise),
+                                    isCheckable = dayExercises.none { dayExercise -> dayExercise.id == exercise.id }
                                 )
                                 ItemDivider()
                             }
@@ -239,13 +254,17 @@ fun LibraryScreen(
                                         isAnalysisMode = isAnalysisMode,
                                         onExerciseClick = { onExerciseClick(exercise.id) },
                                         onSelectClick = {
-                                            viewModel.addExercise(exercise)
+                                            viewModel.saveExercise(exercise)
                                             onExerciseSelect(exercise)
                                         },
                                         onAnalysisClick = {
-                                            viewModel.addExercise(exercise)
+                                            viewModel.saveExercise(exercise)
                                             onExerciseAnalysisSelect(exercise)
-                                        }
+                                        },
+                                        toggleSelection = {
+                                            viewModel.toggleExerciseSelection(exercise)
+                                        },
+                                        isExerciseSelected = viewModel.isExerciseSelected(exercise)
                                     )
                                     ItemDivider()
                                 }
@@ -380,12 +399,17 @@ fun ExerciseFilterBottomSheet(
 }
 
 @Composable
-fun SelectionCheckbox() {
+fun SelectionCheckbox(
+    toggleSelection: () -> Unit,
+    isExerciseSelected: Boolean,
+    isEnable: Boolean = true
+) {
     var checked by remember { mutableStateOf(false) }
 
     Checkbox(
-        checked = checked,
-        onCheckedChange = { checked = it }
+        checked = isExerciseSelected,
+        onCheckedChange = { toggleSelection() },
+        enabled = isEnable
     )
 }
 
@@ -396,7 +420,10 @@ fun ExerciseCard(
     isAnalysisMode: Boolean,
     onExerciseClick: () -> Unit,
     onSelectClick: () -> Unit,
-    onAnalysisClick : (Exercise) -> Unit
+    onAnalysisClick : (Exercise) -> Unit,
+    toggleSelection: () -> Unit = {},
+    isExerciseSelected: Boolean,
+    isCheckable: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -434,14 +461,19 @@ fun ExerciseCard(
         }
 
         if (isSelectionMode) {
-            IconButton(onClick = onSelectClick) {
+            SelectionCheckbox(
+                toggleSelection = toggleSelection,
+                isExerciseSelected = isExerciseSelected,
+                isEnable = isCheckable
+            )
+            /*IconButton(onClick = onSelectClick) {
                 Icon(
                     imageVector = Icons.Default.AddCircleOutline,
                     contentDescription = "Seleccionar",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp)
                 )
-            }
+            }*/
         } else if (isAnalysisMode) {
             IconButton(onClick = { onAnalysisClick(exercise) }) {
                 Icon(

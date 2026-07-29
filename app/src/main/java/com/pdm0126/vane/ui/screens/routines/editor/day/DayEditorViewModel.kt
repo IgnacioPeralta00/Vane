@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.vane.VaneApplication
+import com.pdm0126.vane.domain.model.DayExercise
+import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.domain.model.RoutineDay
 import com.pdm0126.vane.domain.repository.RoutineRepository
 import kotlinx.coroutines.flow.*
@@ -45,6 +47,10 @@ class DayEditorViewModel(
                 targetReps = null
             )
         }
+    }
+
+    fun getDayExercises() : List<Exercise>  {
+        return uiState.value.day?.dayExercises?.map { it.exercise } ?: emptyList()
     }
 
     fun addExercises(exerciseIds: List<String>) {
