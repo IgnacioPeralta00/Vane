@@ -31,6 +31,11 @@ class ExerciseRepositoryImp(
         exerciseDao.insertExercise(entity)
     }
 
+    override suspend fun saveExercisesToLocal(exercises: List<Exercise>) {
+        val entities = exercises.map { exercise -> exercise.toEntity() }
+        exerciseDao.insertExercises(entities)
+    }
+
     override suspend fun deleteLocalExercise(exercise: Exercise) {
         val entity = exercise.toEntity()
         exerciseDao.deleteExercise(entity)
