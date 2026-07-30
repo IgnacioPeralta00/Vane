@@ -5,12 +5,15 @@ import com.pdm0126.vane.domain.model.Exercise
 data class LibraryUiState(
     val selectedTabIndex: Int = 0,
     val localExercises: List<Exercise> = emptyList(),
-    val localExercisesIds: Set<String> = emptySet(),
-    val selectedMuscles: List<String> = emptyList(),
-    val selectedMechanic: String? = null,
-    val query: String = "",
+    val filters: SearchFilters = SearchFilters(),
     val remoteState: RemoteState = RemoteState(),
-    val selectedExercises: List<Exercise> = emptyList()
+    val selectedExercises: Set<Exercise> = emptySet()
+)
+
+data class SearchFilters(
+    val query: String = "",
+    val muscles: List<String> = emptyList(),
+    val mechanic: String? = null
 )
 
 data class RemoteState(

@@ -75,8 +75,9 @@ fun LibraryScreen(
                 Button(
                     onClick = {
                         coroutineScope.launch {
-                            viewModel.saveSelectedExercises(state.selectedExercises)
-                            mode.onConfirmSelection(state.selectedExercises)
+                            val selectedExercises = viewModel.uiState.value.selectedExercises.toList()
+                            viewModel.saveSelectedExercises(selectedExercises)
+                            mode.onConfirmSelection(selectedExercises)
                             viewModel.clearSelectedExercises()
                         }
                     },
@@ -112,7 +113,7 @@ fun LibraryScreen(
 
             val isLocal = state.selectedTabIndex == 0
             TextField(
-                value = state.query,
+                value = state.filters.query,
                 onValueChange = {  viewModel.onSearchQueryChanged(it) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -133,7 +134,7 @@ fun LibraryScreen(
                 trailingIcon = {
                     Row {
                         IconButton(onClick = { showFilterSheet = true }) {
-                            val isFilterActive = state.selectedMuscles != emptyList<String?>() || state.selectedMechanic != null
+                            val isFilterActive = state.filters.muscles.isNotEmpty() || state.filters.mechanic != null
                             Icon(
                                 imageVector = Icons.Default.FilterList,
                                 contentDescription = "Filtros",
@@ -141,7 +142,7 @@ fun LibraryScreen(
                             )
                         }
 
-                        if (state.query.isNotEmpty()) {
+                        if (state.filters.query.isNotEmpty()) {
                             IconButton(
                                 onClick = { viewModel.onSearchQueryChanged(""); focusManager.clearFocus() }
                             ) {
@@ -174,8 +175,8 @@ fun LibraryScreen(
             )
 
             ActiveFiltersRow(
-                selectedMuscles = state.selectedMuscles,
-                selectedMechanic = state.selectedMechanic,
+                selectedMuscles = state.filters.muscles,
+                selectedMechanic = state.filters.mechanic,
                 onRemoveMuscle = { muscle ->
                     viewModel.onMuscleFilterSelected(muscle)
                 },
@@ -215,7 +216,7 @@ fun LibraryScreen(
                                         }
                                     },
                                     onToggleSelection = { viewModel.toggleExerciseSelection(exercise) },
-                                    isExerciseSelected = viewModel.isExerciseSelected(exercise),
+                                    isExerciseSelected = state.selectedExercises.contains(exercise),
                                     isCheckable = if (mode is LibraryMode.Selection) !mode.excludedExerciseIds.contains(exercise.id) else true
                                 )
                                 ItemDivider()
@@ -238,7 +239,7 @@ fun LibraryScreen(
                             )
                         }
 
-                        state.remoteState.results.isEmpty() && state.query.isBlank() -> {
+                        state.remoteState.results.isEmpty() && state.filters.query.isBlank() -> {
                             Column(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.Center,
@@ -280,7 +281,7 @@ fun LibraryScreen(
                                             }
                                         },
                                         onToggleSelection = { viewModel.toggleExerciseSelection(exercise) },
-                                        isExerciseSelected = viewModel.isExerciseSelected(exercise),
+                                        isExerciseSelected = state.selectedExercises.contains(exercise),
                                         isCheckable = if (mode is LibraryMode.Selection) !mode.excludedExerciseIds.contains(exercise.id) else true
                                     )
                                     ItemDivider()
@@ -293,8 +294,8 @@ fun LibraryScreen(
         }
         if (showFilterSheet) {
             ExerciseFilterBottomSheet(
-                selectedMuscles = state.selectedMuscles,
-                selectedMechanic = state.selectedMechanic,
+                selectedMuscles = state.filters.muscles,
+                selectedMechanic = state.filters.mechanic,
                 onMuscleSelect = { viewModel.onMuscleFilterSelected(it) },
                 onMechanicSelect = { viewModel.onMechanicFilterSelected(it) },
                 onDismiss = { showFilterSheet = false }
