@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.vane.VaneApplication
 import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.domain.repository.ExerciseRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -138,7 +139,10 @@ class LibraryViewModel(
     }
 
     fun clearSelectedExercises() {
-        _selectedExercises.value = emptySet()
+        viewModelScope.launch {
+            delay(400)
+            _selectedExercises.value = emptySet()
+        }
     }
 
     companion object {

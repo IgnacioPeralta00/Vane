@@ -3,6 +3,7 @@ package com.pdm0126.vane.ui.screens.library
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,7 +32,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -65,6 +68,7 @@ fun LibraryScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var showFilterSheet by remember { mutableStateOf(false) }
+    var showSelectedSheet by remember { mutableStateOf(false) }
 
     VaneScaffold(
         title = "Ejercicios",
@@ -72,18 +76,13 @@ fun LibraryScreen(
         onBackClick = { onBackClick() },
         actions = {
             if (mode is LibraryMode.Selection) {
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            val selectedExercises = viewModel.uiState.value.selectedExercises.toList()
-                            viewModel.saveSelectedExercises(selectedExercises)
-                            mode.onConfirmSelection(selectedExercises)
-                            viewModel.clearSelectedExercises()
-                        }
-                    },
-                    enabled = state.selectedExercises.isNotEmpty()
-                ) {
-                    Text("Confirmar")
+                AnimatedVisibility(visible = state.selectedExercises.isNotEmpty()) {
+                    FilledTonalButton(
+                        onClick = { showSelectedSheet = true },
+                        modifier = Modifier.padding(end = 8.dp)
+                    ) {
+                        Text("Revisar (${state.selectedExercises.size})", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -299,6 +298,22 @@ fun LibraryScreen(
                 onMuscleSelect = { viewModel.onMuscleFilterSelected(it) },
                 onMechanicSelect = { viewModel.onMechanicFilterSelected(it) },
                 onDismiss = { showFilterSheet = false }
+            )
+        }
+        if (showSelectedSheet && mode is LibraryMode.Selection) {
+            SelectedExercisesBottomSheet(
+                selectedExercises = state.selectedExercises,
+                onRemove = { exercise -> viewModel.toggleExerciseSelection(exercise) },
+                onConfirm = {
+                    coroutineScope.launch {
+                        val selectedList = state.selectedExercises.toList()
+                        viewModel.saveSelectedExercises(selectedList)
+                        mode.onConfirmSelection(selectedList)
+                        viewModel.clearSelectedExercises()
+                        showSelectedSheet = false
+                    }
+                },
+                onDismiss = { showSelectedSheet = false }
             )
         }
     }
@@ -584,6 +599,113 @@ fun ActiveFiltersRow(
                         border = null
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SelectedExercisesBottomSheet(
+    selectedExercises: Set<Exercise>,
+    onRemove: (Exercise) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp)
+        ) {
+            Text(
+                text = "Ejercicios Seleccionados",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            if (selectedExercises.isEmpty()) {
+                Text(
+                    text = "No hay ejercicios seleccionados.",
+                    modifier = Modifier
+                        .padding(vertical = 32.dp)
+                        .align(Alignment.CenterHorizontally),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(selectedExercises.toList(), key = { it.id }) { exercise ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AsyncImage(
+                                model = exercise.remoteImages.firstOrNull(),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = exercise.name,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = exercise.muscleGroup.replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { onRemove(exercise) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Quitar",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                enabled = selectedExercises.isNotEmpty()
+            ) {
+                Text(
+                    text = "Agregar ${selectedExercises.size} a la rutina",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
