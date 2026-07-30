@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pdm0126.vane.VaneApplication
-import com.pdm0126.vane.domain.model.DayExercise
 import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.domain.model.RoutineDay
 import com.pdm0126.vane.domain.repository.RoutineRepository
@@ -53,9 +52,9 @@ class DayEditorViewModel(
         return uiState.value.day?.dayExercises?.map { it.exercise } ?: emptyList()
     }
 
-    fun addExercises(exerciseIds: List<String>) {
+    fun addExercises(exercises: List<Exercise>) {
         viewModelScope.launch {
-            routineRepository.addExercises(dayId, exerciseIds)
+            routineRepository.addExercises(dayId, exercises)
         }
     }
 

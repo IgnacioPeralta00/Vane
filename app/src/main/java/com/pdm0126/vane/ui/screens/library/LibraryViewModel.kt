@@ -25,7 +25,7 @@ class LibraryViewModel(
     private val _selectedMechanic = MutableStateFlow<String?>(null)
     private val _query = MutableStateFlow("")
     private val _remoteState = MutableStateFlow(RemoteState())
-    private val _selectedExercises = MutableStateFlow<List<String>>(emptyList())
+    private val _selectedExercises = MutableStateFlow<List<Exercise>>(emptyList())
 
 
     private val _filtersFlow = combine(_selectedMuscles, _selectedMechanic) { muscle, mechanic ->
@@ -68,7 +68,7 @@ class LibraryViewModel(
     }.combine(
         _selectedExercises
     ) { uiState, selectedExercises ->
-        uiState.copy(selectedExerciseIds = selectedExercises)
+        uiState.copy(selectedExercises = selectedExercises)
     }
         .stateIn(
         scope = viewModelScope,
@@ -138,8 +138,14 @@ class LibraryViewModel(
         }
     }
 
-    fun saveExercise(exercise: Exercise) {
-        viewModelScope.launch {
+    suspend fun saveExercise(exercise: Exercise) {
+        if (!uiState.value.localExercisesIds.contains(exercise.id)) {
+            exerciseRepository.saveRemoteExerciseToLocal(exercise)
+        }
+    }
+
+    suspend fun saveSelectedExercises(exercises: List<Exercise>) {
+        exercises.forEach { exercise ->
             if (!uiState.value.localExercisesIds.contains(exercise.id)) {
                 exerciseRepository.saveRemoteExerciseToLocal(exercise)
             }
@@ -147,15 +153,15 @@ class LibraryViewModel(
     }
 
     fun isExerciseSelected(exercise: Exercise): Boolean {
-        return _selectedExercises.value.contains(exercise.id)
+        return _selectedExercises.value.contains(exercise)
     }
 
     fun toggleExerciseSelection(exercise: Exercise) {
         val currentSelection = _selectedExercises.value.toMutableList()
-        if (currentSelection.contains(exercise.id)) {
-            currentSelection.remove(exercise.id)
+        if (currentSelection.contains(exercise)) {
+            currentSelection.remove(exercise)
         } else {
-            currentSelection.add(exercise.id)
+            currentSelection.add(exercise)
         }
         _selectedExercises.value = currentSelection
     }

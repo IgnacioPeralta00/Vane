@@ -55,7 +55,7 @@ fun DayEditorScreen(
     var exerciseToDeleteId by rememberSaveable { mutableLongStateOf(0) }
 
     VaneScaffold(
-        title = state.day?.focus ?: "Cargando...",
+        title = day?.focus ?: "Cargando...",
         showBackButton = true,
         onBackClick = onBackClick,
         actions = {
@@ -79,7 +79,8 @@ fun DayEditorScreen(
             }
         },
         floatingActionButton = {
-            if (state.day != null && state.day!!.dayExercises.size < 12) {
+            val exercisesCount = day?.dayExercises?.size ?: 0
+            if (day != null && exercisesCount < 12) {
                 FloatingActionButton(
                     onClick = onNavigateToLibrarySelection,
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -92,9 +93,10 @@ fun DayEditorScreen(
         }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            val exercises = day?.dayExercises ?: emptyList()
             if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.day?.dayExercises.isNullOrEmpty()) {
+            } else if (exercises.isEmpty()) {
                 Text(
                     text = "Agrega tu primer ejercicio.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -106,7 +108,7 @@ fun DayEditorScreen(
                     contentPadding = PaddingValues(vertical = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(state.day!!.dayExercises, key = { _, slot -> slot.dayExerciseId }) { index, dayExercise ->
+                    itemsIndexed(exercises, key = { _, slot -> slot.dayExerciseId }) { index, dayExercise ->
                         var expandedSetsDropdown by remember { mutableStateOf(false) }
                         var expandedRepsDropdown by remember { mutableStateOf(false) }
 
@@ -145,8 +147,6 @@ fun DayEditorScreen(
                                         )
                                     }
                                 }
-
-
                                 IconButton(
                                     onClick = { showDeleteExerciseDialog = true ; exerciseToDeleteId = dayExercise.dayExerciseId },
                                     modifier = Modifier
@@ -173,7 +173,6 @@ fun DayEditorScreen(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            /*.clip(shape = CircleShape)*/
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                             .clickable { expandedSetsDropdown = true }
                                             .padding(horizontal = 12.dp, vertical = 8.dp)

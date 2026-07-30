@@ -5,6 +5,7 @@ import com.pdm0126.vane.data.local.entity.RoutineDayEntity
 import com.pdm0126.vane.data.local.entity.RoutineEntity
 import com.pdm0126.vane.data.local.entity.DayExerciseEntity
 import com.pdm0126.vane.data.mapper.toDomainModel
+import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.domain.model.RoutineDay
 import com.pdm0126.vane.domain.model.Routine
 import com.pdm0126.vane.domain.repository.RoutineRepository
@@ -86,16 +87,18 @@ class RoutineRepositoryImp(
         return routineDao.insertExercise(newDayExercise)
     }
 
-    override suspend fun addExercises(dayId: Long, exerciseIds: List<String>) {
-        val newDayExercises = exerciseIds.mapIndexed { index, exerciseId ->
-            DayExerciseEntity(
-                dayId = dayId,
-                exerciseId = exerciseId,
-                order = index + 1,
-                targetSets = 3,
-                targetReps = null
-            )
-        }
+    override suspend fun addExercises(dayId: Long, exercises: List<Exercise>) {
+        val exerciseIds = exercises.map { it.id }
+        val newDayExercises = exerciseIds
+            .mapIndexed { index, exerciseId ->
+                DayExerciseEntity(
+                    dayId = dayId,
+                    exerciseId = exerciseId,
+                    order = index + 1,
+                    targetSets = 3,
+                    targetReps = null
+                )
+            }
         routineDao.insertExercises(newDayExercises)
     }
 

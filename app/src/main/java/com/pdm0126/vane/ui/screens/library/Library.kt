@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import com.pdm0126.vane.domain.TechnicalDictionary
 import com.pdm0126.vane.domain.model.Exercise
 import com.pdm0126.vane.ui.components.Error
 import com.pdm0126.vane.ui.components.VaneScaffold
+import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryScreen(
@@ -48,12 +50,13 @@ fun LibraryScreen(
     onBackClick: () -> Unit = {},
     onExerciseClick: (String) -> Unit,
     onExerciseSelect: (Exercise) -> Unit = {},
-    onMultiExerciseSelect: (List<String>) -> Unit = {},
+    onMultiExerciseSelect: (List<Exercise>) -> Unit = {},
     onExerciseAnalysisSelect: (Exercise) -> Unit = {},
     dayExercises: List<Exercise> = emptyList()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val coroutineScope = rememberCoroutineScope()
 
     var showFilterSheet by remember { mutableStateOf(false) }
 
@@ -64,8 +67,14 @@ fun LibraryScreen(
         actions = {
             if (isSelectionMode) {
                 Button(
-                    onClick = { onMultiExerciseSelect(state.selectedExerciseIds) ; viewModel.clearSelectedExercises() },
-                    enabled = state.selectedExerciseIds.isNotEmpty()
+                    onClick = {
+                        coroutineScope.launch {
+                            viewModel.saveSelectedExercises(state.selectedExercises)
+                            onMultiExerciseSelect(state.selectedExercises)
+                            viewModel.clearSelectedExercises()
+                        }
+                    },
+                    enabled = state.selectedExercises.isNotEmpty()
                 ) {
                     Text("Confirmar")
                 }
@@ -254,17 +263,22 @@ fun LibraryScreen(
                                         isAnalysisMode = isAnalysisMode,
                                         onExerciseClick = { onExerciseClick(exercise.id) },
                                         onSelectClick = {
-                                            viewModel.saveExercise(exercise)
-                                            onExerciseSelect(exercise)
+                                            coroutineScope.launch {
+                                                viewModel.saveExercise(exercise)
+                                                onExerciseSelect(exercise)
+                                            }
                                         },
                                         onAnalysisClick = {
-                                            viewModel.saveExercise(exercise)
-                                            onExerciseAnalysisSelect(exercise)
+                                            coroutineScope.launch {
+                                                viewModel.saveExercise(exercise)
+                                                onExerciseAnalysisSelect(exercise)
+                                            }
                                         },
                                         toggleSelection = {
                                             viewModel.toggleExerciseSelection(exercise)
                                         },
-                                        isExerciseSelected = viewModel.isExerciseSelected(exercise)
+                                        isExerciseSelected = viewModel.isExerciseSelected(exercise),
+                                        isCheckable = dayExercises.none { dayExercise -> dayExercise.id == exercise.id }
                                     )
                                     ItemDivider()
                                 }
@@ -404,8 +418,6 @@ fun SelectionCheckbox(
     isExerciseSelected: Boolean,
     isEnable: Boolean = true
 ) {
-    var checked by remember { mutableStateOf(false) }
-
     Checkbox(
         checked = isExerciseSelected,
         onCheckedChange = { toggleSelection() },
