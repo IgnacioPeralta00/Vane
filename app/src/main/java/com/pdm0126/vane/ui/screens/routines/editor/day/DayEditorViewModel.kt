@@ -54,7 +54,9 @@ class DayEditorViewModel(
 
     fun addExercises(exercises: List<Exercise>) {
         viewModelScope.launch {
-            routineRepository.addExercises(dayId, exercises)
+            val currentDay = routineRepository.getRoutineDay(dayId).firstOrNull()
+            val currentMaxOrder = currentDay?.dayExercises?.maxOfOrNull { it.order } ?: 0
+            routineRepository.addExercises(dayId, exercises, currentMaxOrder)
         }
     }
 

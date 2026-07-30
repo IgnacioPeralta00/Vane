@@ -20,7 +20,7 @@ interface RoutineRepository {
     suspend fun createRoutine(name: String, trainingSplit: String, isActive: Boolean = true): Long
     suspend fun addDay(routineId: Long, order: Int, focus: String): Long
     suspend fun addExercise(dayId: Long, exerciseId: String, order: Int, targetSets: Int, targetReps: Int?): Long
-    suspend fun addExercises(dayId: Long, exercises: List<Exercise>)
+    suspend fun addExercises(dayId: Long, exercises: List<Exercise>, startingOrder: Int)
     suspend fun removeExercise(exerciseId: Long?)
     suspend fun updateActiveRoutine(routineId: Long)
 }

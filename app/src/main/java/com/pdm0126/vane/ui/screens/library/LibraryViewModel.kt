@@ -145,10 +145,11 @@ class LibraryViewModel(
     }
 
     suspend fun saveSelectedExercises(exercises: List<Exercise>) {
-        exercises.forEach { exercise ->
-            if (!uiState.value.localExercisesIds.contains(exercise.id)) {
-                exerciseRepository.saveRemoteExerciseToLocal(exercise)
-            }
+        val newExercises = exercises.filter { exercise ->
+            !uiState.value.localExercisesIds.contains(exercise.id)
+        }
+        if (newExercises.isNotEmpty()) {
+            exerciseRepository.saveExercisesToLocal(newExercises)
         }
     }
 

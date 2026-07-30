@@ -87,14 +87,14 @@ class RoutineRepositoryImp(
         return routineDao.insertExercise(newDayExercise)
     }
 
-    override suspend fun addExercises(dayId: Long, exercises: List<Exercise>) {
+    override suspend fun addExercises(dayId: Long, exercises: List<Exercise>, startingOrder: Int) {
         val exerciseIds = exercises.map { it.id }
         val newDayExercises = exerciseIds
             .mapIndexed { index, exerciseId ->
                 DayExerciseEntity(
                     dayId = dayId,
                     exerciseId = exerciseId,
-                    order = index + 1,
+                    order = startingOrder + index + 1,
                     targetSets = 3,
                     targetReps = null
                 )
