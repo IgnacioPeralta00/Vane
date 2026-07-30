@@ -42,17 +42,23 @@ import com.pdm0126.vane.ui.components.Error
 import com.pdm0126.vane.ui.components.VaneScaffold
 import kotlinx.coroutines.launch
 
+sealed class LibraryMode {
+    object Default : LibraryMode()
+    data class Selection(
+        val excludedExerciseIds: Set<String>,
+        val onConfirmSelection: (List<Exercise>) -> Unit
+    ) : LibraryMode()
+    data class Analysis(
+        val onExerciseSelected: (Exercise) -> Unit
+    ) : LibraryMode()
+}
+
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
-    isSelectionMode: Boolean = false,
-    isAnalysisMode: Boolean = false,
+    mode : LibraryMode = LibraryMode.Default,
     onBackClick: () -> Unit = {},
     onExerciseClick: (String) -> Unit,
-    onExerciseSelect: (Exercise) -> Unit = {},
-    onMultiExerciseSelect: (List<Exercise>) -> Unit = {},
-    onExerciseAnalysisSelect: (Exercise) -> Unit = {},
-    dayExercises: List<Exercise> = emptyList()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
@@ -62,15 +68,15 @@ fun LibraryScreen(
 
     VaneScaffold(
         title = "Ejercicios",
-        showBackButton = isSelectionMode || isAnalysisMode,
+        showBackButton = mode != LibraryMode.Default,
         onBackClick = { onBackClick() },
         actions = {
-            if (isSelectionMode) {
+            if (mode is LibraryMode.Selection) {
                 Button(
                     onClick = {
                         coroutineScope.launch {
                             viewModel.saveSelectedExercises(state.selectedExercises)
-                            onMultiExerciseSelect(state.selectedExercises)
+                            mode.onConfirmSelection(state.selectedExercises)
                             viewModel.clearSelectedExercises()
                         }
                     },
@@ -200,14 +206,17 @@ fun LibraryScreen(
                             items(state.localExercises, key = { it.id }) { exercise ->
                                 ExerciseCard(
                                     exercise = exercise,
-                                    isSelectionMode = isSelectionMode,
-                                    isAnalysisMode = isAnalysisMode,
+                                    isSelectionMode = mode is LibraryMode.Selection,
+                                    isAnalysisMode = mode is LibraryMode.Analysis,
                                     onExerciseClick = { onExerciseClick(exercise.id) },
-                                    onSelectClick = { onExerciseSelect(exercise) },
-                                    onAnalysisClick = { onExerciseAnalysisSelect(exercise) },
-                                    toggleSelection = { viewModel.toggleExerciseSelection(exercise) },
+                                    onAnalysisClick = {
+                                        if (mode is LibraryMode.Analysis) {
+                                            mode.onExerciseSelected(exercise)
+                                        }
+                                    },
+                                    onToggleSelection = { viewModel.toggleExerciseSelection(exercise) },
                                     isExerciseSelected = viewModel.isExerciseSelected(exercise),
-                                    isCheckable = dayExercises.none { dayExercise -> dayExercise.id == exercise.id }
+                                    isCheckable = if (mode is LibraryMode.Selection) !mode.excludedExerciseIds.contains(exercise.id) else true
                                 )
                                 ItemDivider()
                             }
@@ -259,26 +268,20 @@ fun LibraryScreen(
                                 items(state.remoteState.results, key = { it.id }) { exercise ->
                                     ExerciseCard(
                                         exercise = exercise,
-                                        isSelectionMode = isSelectionMode,
-                                        isAnalysisMode = isAnalysisMode,
+                                        isSelectionMode = mode is LibraryMode.Selection,
+                                        isAnalysisMode = mode is LibraryMode.Analysis,
                                         onExerciseClick = { onExerciseClick(exercise.id) },
-                                        onSelectClick = {
-                                            coroutineScope.launch {
-                                                viewModel.saveExercise(exercise)
-                                                onExerciseSelect(exercise)
-                                            }
-                                        },
                                         onAnalysisClick = {
-                                            coroutineScope.launch {
-                                                viewModel.saveExercise(exercise)
-                                                onExerciseAnalysisSelect(exercise)
+                                            if (mode is LibraryMode.Analysis) {
+                                                coroutineScope.launch {
+                                                    viewModel.saveExercise(exercise)
+                                                    mode.onExerciseSelected(exercise)
+                                                }
                                             }
                                         },
-                                        toggleSelection = {
-                                            viewModel.toggleExerciseSelection(exercise)
-                                        },
+                                        onToggleSelection = { viewModel.toggleExerciseSelection(exercise) },
                                         isExerciseSelected = viewModel.isExerciseSelected(exercise),
-                                        isCheckable = dayExercises.none { dayExercise -> dayExercise.id == exercise.id }
+                                        isCheckable = if (mode is LibraryMode.Selection) !mode.excludedExerciseIds.contains(exercise.id) else true
                                     )
                                     ItemDivider()
                                 }
@@ -431,9 +434,8 @@ fun ExerciseCard(
     isSelectionMode: Boolean,
     isAnalysisMode: Boolean,
     onExerciseClick: () -> Unit,
-    onSelectClick: () -> Unit,
     onAnalysisClick : (Exercise) -> Unit,
-    toggleSelection: () -> Unit = {},
+    onToggleSelection: () -> Unit = {},
     isExerciseSelected: Boolean,
     isCheckable: Boolean = true
 ) {
@@ -474,7 +476,7 @@ fun ExerciseCard(
 
         if (isSelectionMode) {
             SelectionCheckbox(
-                toggleSelection = toggleSelection,
+                toggleSelection = onToggleSelection,
                 isExerciseSelected = isExerciseSelected,
                 isEnable = isCheckable
             )

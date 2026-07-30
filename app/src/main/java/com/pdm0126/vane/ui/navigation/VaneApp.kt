@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -25,12 +27,14 @@ import com.pdm0126.vane.ui.screens.analysis.AnalysisViewModel
 import com.pdm0126.vane.ui.screens.home.HomeScreen
 import com.pdm0126.vane.ui.screens.home.workout.ActiveWorkoutScreen
 import com.pdm0126.vane.ui.screens.detail.DetailScreen
+import com.pdm0126.vane.ui.screens.library.LibraryMode
 import com.pdm0126.vane.ui.screens.library.LibraryScreen
 import com.pdm0126.vane.ui.screens.routines.SplitBlueprintSelector
 import com.pdm0126.vane.ui.screens.routines.RoutinesScreen
 import com.pdm0126.vane.ui.screens.routines.editor.day.DayEditorScreen
 import com.pdm0126.vane.ui.screens.routines.editor.day.DayEditorViewModel
 import com.pdm0126.vane.ui.screens.routines.editor.routine.RoutineEditorScreen
+import kotlin.collections.emptySet
 
 @Composable
 fun VaneApp() {
@@ -122,19 +126,19 @@ fun VaneApp() {
                         key = entry.dayId.toString()
                     )
 
+                    val dayState by dayEditorViewModel.uiState.collectAsStateWithLifecycle()
+                    val existingExerciseIds = dayState.day?.dayExercises?.map { it.exercise.id }?.toSet() ?: emptySet()
+
                     LibraryScreen(
-                        isSelectionMode = true,
+                        mode = LibraryMode.Selection(
+                            excludedExerciseIds = existingExerciseIds,
+                            onConfirmSelection = { exercises ->
+                                dayEditorViewModel.addExercises(exercises)
+                                backStack.removeLastOrNull()
+                            }
+                        ),
                         onBackClick = { backStack.removeLastOrNull() },
-                        onExerciseClick = { exerciseId -> backStack.add(Routes.Detail(exerciseId)) },
-                        onExerciseSelect = { exercise ->
-                            dayEditorViewModel.addExercise(exercise.id)
-                            backStack.removeLastOrNull()
-                        },
-                        onMultiExerciseSelect = { exercises ->
-                            dayEditorViewModel.addExercises(exercises)
-                            backStack.removeLastOrNull()
-                        },
-                        dayExercises = dayEditorViewModel.getDayExercises()
+                        onExerciseClick = { exerciseId -> backStack.add(Routes.Detail(exerciseId)) }
                     )
                 }
                 entry<Routes.Analysis> {
@@ -145,13 +149,14 @@ fun VaneApp() {
                 entry<Routes.LibraryAnalysisSelection> {
                     val analysisViewModel: AnalysisViewModel = viewModel(factory = AnalysisViewModel.Factory)
                     LibraryScreen(
-                        isAnalysisMode = true,
+                        mode = LibraryMode.Analysis(
+                            onExerciseSelected = { exercise ->
+                                analysisViewModel.selectExercise(exercise.id)
+                                backStack.removeLastOrNull()
+                            }
+                        ),
                         onBackClick = { backStack.removeLastOrNull() },
-                        onExerciseClick = { exerciseId -> backStack.add(Routes.Detail(exerciseId)) },
-                        onExerciseAnalysisSelect = { exercise ->
-                            analysisViewModel.selectExercise(exercise.id)
-                            backStack.removeLastOrNull()
-                        }
+                        onExerciseClick = { exerciseId -> backStack.add(Routes.Detail(exerciseId)) }
                     )
                 }
             },

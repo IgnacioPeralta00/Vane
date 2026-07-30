@@ -14,7 +14,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private data class FilterState(
+    val muscles: List<String>,
+    val mechanic: String?,
+    val query: String
+)
 
 class LibraryViewModel(
     private val exerciseRepository: ExerciseRepository
@@ -25,70 +32,62 @@ class LibraryViewModel(
     private val _selectedMechanic = MutableStateFlow<String?>(null)
     private val _query = MutableStateFlow("")
     private val _remoteState = MutableStateFlow(RemoteState())
-    private val _selectedExercises = MutableStateFlow<List<Exercise>>(emptyList())
+    private val _selectedExercises = MutableStateFlow<Set<Exercise>>(emptySet())
 
-
-    private val _filtersFlow = combine(_selectedMuscles, _selectedMechanic) { muscle, mechanic ->
-        Pair(muscle, mechanic)
+    private val _filtersFlow = combine(_selectedMuscles, _selectedMechanic, _query) { muscles, mechanic, query ->
+        FilterState(muscles, mechanic, query)
+    }
+    private val _localProcessedFlow = combine(exerciseRepository.getLocalExercises(), _filtersFlow) { localDb, filters ->
+        val allLocalIds = localDb.map { it.id }.toSet() // BUG SOLUCIONADO: Mapea antes de filtrar
+        val filteredList = localDb.applyFilters(filters.muscles, filters.mechanic, filters.query)
+        Pair(allLocalIds, filteredList)
+    }
+    private val _remoteProcessedFlow = combine(_remoteState, _filtersFlow) { remote, filters ->
+        remote.copy(results = remote.results.applyFilters(filters.muscles, filters.mechanic, filters.query))
     }
     val uiState: StateFlow<LibraryUiState> = combine(
-        exerciseRepository.getLocalExercises(),
+        _localProcessedFlow,
+        _remoteProcessedFlow,
         _selectedTabIndex,
-        _filtersFlow,
-        _query,
-        _remoteState
-    ) { local, tabIndex, filters, query, remote ->
-
-        val (muscles, mechanic) = filters
-        val filteredLocal = local.filter { exercise ->
-            val matchesMuscles = muscles.isEmpty() || muscles.any { muscle -> exercise.muscleGroup.equals(muscle, ignoreCase = true) }
-            val matchesMechanic = mechanic == null || exercise.mechanic.equals(mechanic, ignoreCase = true)
-            val matchesQuery = query.isBlank() || exercise.name.contains(query, ignoreCase = true)
-            matchesMuscles && matchesMechanic && matchesQuery
-        }
-
-        val filteredRemote = remote.results.filter { exercise ->
-            val matchesMuscles = muscles.isEmpty() || muscles.any { muscles -> exercise.muscleGroup.equals(muscles, ignoreCase = true) }
-            val matchesMechanic = mechanic == null || exercise.mechanic.equals(mechanic, ignoreCase = true)
-            val matchesQuery = query.isBlank() || exercise.name.contains(query, ignoreCase = true)
-            matchesMuscles && matchesMechanic && matchesQuery
-        }
-
-        val localExercisesIds = filteredLocal.map { ex -> ex.id }.toSet()
-
+        _selectedExercises,
+        _filtersFlow
+    ) { (allLocalIds, filteredLocal), processedRemote, tabIndex, selected, filters ->
         LibraryUiState(
             selectedTabIndex = tabIndex,
             localExercises = filteredLocal,
-            localExercisesIds = localExercisesIds,
-            selectedMuscles = muscles,
-            selectedMechanic = mechanic,
-            query = query,
-            remoteState = remote.copy(results = filteredRemote)
+            localExercisesIds = allLocalIds,
+            selectedMuscles = filters.muscles,
+            selectedMechanic = filters.mechanic,
+            query = filters.query,
+            remoteState = processedRemote,
+            selectedExercises = selected.toList()
         )
-    }.combine(
-        _selectedExercises
-    ) { uiState, selectedExercises ->
-        uiState.copy(selectedExercises = selectedExercises)
-    }
-        .stateIn(
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = LibraryUiState()
     )
 
+    private fun List<Exercise>.applyFilters(muscles: List<String>, mechanic: String?, query: String): List<Exercise> {
+        return this.filter { exercise ->
+            val matchesMuscles = muscles.isEmpty() || muscles.any { exercise.muscleGroup.equals(it, ignoreCase = true) }
+            val matchesMechanic = mechanic == null || exercise.mechanic.equals(mechanic, ignoreCase = true)
+            val matchesQuery = query.isBlank() || exercise.name.contains(query, ignoreCase = true)
+            matchesMuscles && matchesMechanic && matchesQuery
+        }
+    }
+
     fun onTabSelected(index: Int) {
         if (_selectedTabIndex.value != index) {
             _selectedTabIndex.value = index
-            if (index == 1 && _query.value.isNotBlank()) {
-                searchRemoteExercises()
-            }
+            if (index == 1 && _query.value.isNotBlank()) searchRemoteExercises()
         }
     }
 
     fun onSearchQueryChanged(query: String) {
         _query.value = query
         if (query.isBlank() && _selectedTabIndex.value == 1) {
-            _remoteState.value = RemoteState() // Limpiar resultados de búsqueda
+            _remoteState.value = RemoteState()
         }
     }
 
@@ -96,13 +95,9 @@ class LibraryViewModel(
         if (muscle == null) {
             _selectedMuscles.value = emptyList()
         } else {
-            val currentMuscles = _selectedMuscles.value.toMutableList()
-            if (currentMuscles.contains(muscle)) {
-                currentMuscles.remove(muscle)
-            } else {
-                currentMuscles.add(muscle)
+            _selectedMuscles.update { current ->
+                if (current.contains(muscle)) current - muscle else current + muscle
             }
-            _selectedMuscles.value = currentMuscles
         }
     }
     fun onMechanicFilterSelected(mechanic: String?) {
@@ -110,24 +105,16 @@ class LibraryViewModel(
     }
 
     fun searchRemoteExercises() {
-        if (_query.value.isBlank() || _selectedTabIndex.value != 1)
-            return
+        if (_query.value.isBlank() || _selectedTabIndex.value != 1) return
         viewModelScope.launch {
             _remoteState.value = RemoteState(isLoading = true, errorMessage = null)
             exerciseRepository.getRemoteExercises(_query.value)
                 .onSuccess { remoteExercises ->
-                    if (remoteExercises.isEmpty()) {
-                        _remoteState.value = RemoteState(
-                            errorMessage = "No se encontraron resultados",
-                            isLoading = false
-                        )
-                    } else {
-                        _remoteState.value = RemoteState(
-                            results = remoteExercises,
-                            errorMessage = null,
-                            isLoading = false
-                        )
-                    }
+                    _remoteState.value = RemoteState(
+                        results = remoteExercises,
+                        errorMessage = if (remoteExercises.isEmpty()) "No se encontraron resultados" else null,
+                        isLoading = false
+                    )
                 }
                 .onFailure { error ->
                     _remoteState.value = RemoteState(
@@ -153,22 +140,16 @@ class LibraryViewModel(
         }
     }
 
-    fun isExerciseSelected(exercise: Exercise): Boolean {
-        return _selectedExercises.value.contains(exercise)
-    }
+    fun isExerciseSelected(exercise: Exercise): Boolean = _selectedExercises.value.contains(exercise)
 
     fun toggleExerciseSelection(exercise: Exercise) {
-        val currentSelection = _selectedExercises.value.toMutableList()
-        if (currentSelection.contains(exercise)) {
-            currentSelection.remove(exercise)
-        } else {
-            currentSelection.add(exercise)
+        _selectedExercises.update { current ->
+            if (current.contains(exercise)) current - exercise else current + exercise
         }
-        _selectedExercises.value = currentSelection
     }
 
     fun clearSelectedExercises() {
-        _selectedExercises.value = emptyList()
+        _selectedExercises.value = emptySet()
     }
 
     companion object {
